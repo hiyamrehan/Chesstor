@@ -45,6 +45,11 @@
   the 1 xfail is `test_underpromotion_to_knight_is_recognised`, a **strict** xfail documenting BUG-008. `engine.py` (52%) and `engine_service.py` (73%)
   are under-covered only because Stockfish is absent.
 - `app/`: `npm run typecheck` clean; `npm test` **94 passed, 2 skipped** (the e2e, no server running); `npm run build` ok.
+### 2a'. Measured 2026-11-29 on `main` 53870a6, Windows (Python 3.12.10), pytest started in a shell **without** Stockfish on PATH
+- `pytest --cov=chesstor --cov-fail-under=85`: **175 passed, 4 skipped, 1 xfailed**, coverage **92.90%** (209 s). Same as the sandbox run: the 4 skips are the Stockfish tests.
+- With `D:\FYP\tools\stockfish` added to PATH, `pytest -rs -q tests/test_api.py tests/test_evaluate_and_cli.py`: **23 passed, 0 skipped** (58 s). So the 4 skipped
+  tests pass with Stockfish. The tests only look for `stockfish` on PATH; `CHESSTOR_STOCKFISH` is honoured by the server only.
+- A **full** run with Stockfish on PATH is still pending (expected 179 passed, 1 xfailed, from 175 + 4).
 ### 2b. Measured 2026-11-23 on a clean Windows clone (Python 3.12.10, Node 24.14, Stockfish on PATH), `main` a4bcf9d, before test_robustness.py
 - `ruff` clean; `pytest`: **167 passed, 0 skipped**, coverage **95.08%** (~3.5 min); `npm test` 94 passed + 2 skipped; typecheck and build clean.
 - 175 + 4 skipped = 179 = 167 + 12 (the 12 passing tests added in `tests/test_robustness.py`). So with Stockfish expect **179 passed, 1 xfailed**,

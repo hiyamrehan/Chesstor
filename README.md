@@ -18,13 +18,37 @@ chesstor evaluate --scenario special --games 18 --seed 203      # B1-B4 ablation
 python scripts/results_to_latex.py results report/tables/results.tex
 ```
 
-Run the app against the real API:
+## Run it
+The Live screen uses **one camera per session** (laptop webcam, phone camera, or the built-in simulated demo feed). Stockfish must be installed
+separately and on PATH (or `CHESSTOR_STOCKFISH=<path to the binary>` for the server). All commands below run from the repo root unless stated.
+
+### A. Laptop (web UI; laptop webcam or demo feed)
 ```bash
-chesstor serve --port 8000                       # needs Stockfish on PATH or CHESSTOR_STOCKFISH=<path to binary>
-cd app && npm install && npm run dev             # dev server; copy app/.env.example to app/.env first
+chesstor serve --port 8000                       # terminal 1: API
+cd app && cp .env.example .env && npm install    # first time only (Windows: copy .env.example .env)
+npm run dev                                      # terminal 2: UI on http://localhost:8443 (proxies /api -> :8000)
 ```
-Phone browsers only allow the camera on HTTPS (or `localhost`), so a phone needs HTTPS access to **both** the app and the API, or the Capacitor build
-(`app/README.md`). Stockfish is **not** part of this repository (GPL; install it separately).
+`localhost` counts as a secure context, so the laptop camera works over plain http. The simulated demo feed needs no camera.
+
+### B. Phone browser (camera works only over HTTPS): one tunnel
+The server can serve the app and the API from one port, so one HTTPS tunnel is enough.
+```powershell
+# Windows PowerShell. VITE_API_URL must be EMPTY for this build (same origin): move a local app\.env out of the way.
+cd app
+if (Test-Path .env) { Rename-Item .env .env.laptop }
+npm run build
+if (Test-Path .env.laptop) { Rename-Item .env.laptop .env }
+cd ..
+chesstor serve --port 8000 --static app/dist     # terminal 1: app + API on :8000
+winget install Cloudflare.cloudflared            # first time; reopen the terminal afterwards
+cloudflared tunnel --url http://localhost:8000   # terminal 2: prints https://<random>.trycloudflare.com
+```
+Open the printed URL on the phone, allow the camera, tap the four board corners. (Do not set `$env:VITE_API_URL=""`: PowerShell deletes an empty
+variable, so `.env` still applies.) While the tunnel runs, anyone with the URL can reach your server: close it when done, and keep faces out of frame.
+Rebuild (`npm run build`) after any UI change; the server serves the last build.
+
+### C. Android app (Capacitor)
+Steps and troubleshooting are in `app/README.md` ("Phone app"). **Never built or run on a device yet** (HANDOFF section 3).
 
 Frontend checks: `cd app && npm run typecheck && npm test && npm run build`. The e2e tests need a running server (`docs/TESTING.md`).
 
