@@ -1,81 +1,139 @@
-# HANDOFF: state after P0-T4 (overlay Stages 1-3 done; real-device work is next)
+# HANDOFF: state at `main` 53870a6 (2026-11-29). Real-device work and FYP-1 Final paperwork are next
 
-> Written for the next person or LLM. Read `CONTEXT.md` first for the project; this file is "where we are and
-> what to do next". Update it at the end of every task. Work plan: `WORK_DIVISION.md` and `docs/phases/`.
+> Written for the next person or LLM. Read `CONTEXT.md` first for the project; this file is "where we are and what to do next".
+> Update it at the end of every task. Rules: `AGENTS.md`. Plan: `docs/ROADMAP.md` (the phase files and `WORK_DIVISION.md` are
+> **not in the repo yet**, see section 0).
+> Snapshot basis: `main` at commit `53870a6` (2026-11-27, "added a few new test cases"), read from a fresh clone on 2026-11-29.
 
 ## 0. Repo housekeeping
-- Resolved: the `api/`+`app/` base mismatch, `patches/` (gone), `.idea/` (in `.gitignore`).
-- Still to tidy (P0-T5 / P9-T7): `app/.env` is git-ignored but **overrides the e2e target** (BUG-021); stray root-level `src/Live.tsx` and
-  `src/e2e.test.tsx` (byte-identical copies of the `app/src/` files, delete them); untracked `frame.png`, `overlay_geometry.png`,
-  `scripts/calib_debug.py`, `CHANGES_FOR_CLAUDE.txt`: commit or delete.
+- Repo is on GitHub (`hiyamrehan/Chesstor`, formerly `Chestor`) and **stays public** (team decision, 2026-11-29). Because it is public: never commit
+  raw frames/video, faces, consent data, keys or the Stockfish binary. Licence is still undecided (D-6: Stockfish and python-chess are GPL; no
+  `LICENSE` file yet).
+- **History was rewritten twice with `git filter-repo`** (2026-11-22, 2026-11-23) to remove a committed Stockfish binary and a scratch frame.
+  Verified on a fresh clone 2026-11-29: those paths appear in 0 commits, pack size 1.56 MiB. **Never push or merge from a clone made before
+  2026-11-23**: it re-introduces the old history. Add files by name; do not use `git add .`.
+- Still to tidy: branch `chore/untrack-stockfish` is unmerged and 2 commits ahead of `main` (delete it on GitHub, do not merge); the other
+  remote branches are merged and can be deleted. Branch protection on `main` is unconfirmed.
+- Cleanup PR `chore/cleanup-stray-files` (if merged, this line can go): removes root `src/Live.tsx` (an **old** copy, without the calibration
+  assist), root `src/e2e.test.tsx`, root `overlay_geometry.png`, the two `SESSION_LOG_ROW*.md` fragments, and creates `docs/SESSION_LOG.md` from them.
+- **Docs the repo points to that are NOT in the repo** (they exist only in the Claude Project): `docs/phases/*`, `WORK_DIVISION.md`,
+  `docs/DATA_PROTOCOL.md`, `docs/REPORT_TODO.md`, `docs/DEFINITION_OF_DONE.md`. Copy them in (separate commit).
+- `app/.env` (git-ignored) overrides the e2e target (BUG-021). `app/AGENTS.md` is Figma-Make boilerplate; ignore it.
 
-## 1. Overlay status
-| Stage | Owner | State |
+## 1. Where we are, by component
+| Component | State | Caveat |
 |---|---|---|
-| 1 geometry: `types.ts`, `projection.ts`, `Overlay.tsx`, API `snapshot.board` | Huzaifa | **done**, verified in tests; **not yet seen on a real camera/phone** |
-| 2 state logic: `model.ts` (`buildOverlay`, the gate), `Highlights.tsx`, `Status.tsx`, `overlay.css` section | Hiyam | **done**, 33 model tests + 8 render tests; **styling not yet seen on a physical phone** |
-| 3 arrows: `arrowGeometry.ts`, `Arrows.tsx`, `EvalChip.tsx` | Madiha | **done** (10 + 7 + 4 tests); BUG-002 (chip CSS) fixed, **awaiting check on a phone** |
+| Tracker, candidates, state machine | done, **simulated only** | B4 misses the false-confirmation target under persistent errors (BUG-004) |
+| Vision front-end (`vision/`) | done on synthetic images | classical classifier, calibrated at session start |
+| Calibration assist (`vision/detect.py`, `POST /api/sessions/{id}/detect`) | done on synthetic images, 16 tests | **P4-T1 pulled forward**; unmeasured on real boards; `corner_drift` has no `LOST_BOARD` caller (BUG-007) |
+| Evaluation harness B1-B4 | done | simulated; held-out seeds 200-207 frozen; diagnostic seeds 120-127 are now "seen" |
+| Replay harness (`replay.py`, P2-T1) | merged | no real recordings exist to replay yet |
+| Dataset validator + card (`dataset.py`, `docs/DATASET_CARD.md`) | merged | card has placeholder counts; no real data |
+| SQLite game store with consent (`store.py`, P6-T2) | merged | not wired into the app yet |
+| Tutor text (`tutor.py`, P6-T4), review speed (P6-T6) | merged | templated from engine numbers only |
+| API (`api/`) | done | sessions in memory, CORS `*` (BUG-009); `/api/analyze/video` returns 501 |
+| App: guest login, Live, Review | done in jsdom | never run on a real phone |
+| Overlay Stages 1-3 | code complete, tests pass | never seen on a real camera or phone (BUG-014) |
+| Android build | config only | never built or run on a device |
+| Video analysis, analytics from stored games, accounts | not implemented | analytics = sample data (BUG-019) |
+| Report | compiles | **32 `\todo{}` markers** (counted 2026-11-21; re-count, see section 6) |
 
-Contract for anyone touching the overlay: draw only when `model.suggestionsAllowed`; do not re-derive state or turn; do not edit
-`Live.tsx`, `api.ts`, `types.ts`, `Overlay.tsx` or `model.ts` without asking the owner. `Live.tsx` has had one edit since Stage 1 (BUG-001: the
-legacy `tracking-label` was removed, the overlay badge is the single status display).
+## 2. Measurements
+### 2a. Measured 2026-11-29 on `main` 53870a6 (sandbox: Linux, Python 3.12.3, Node 22.23.5, **Stockfish NOT installed**)
+- `ruff check .`: all checks passed.
+- `pytest --cov=chesstor --cov-fail-under=85`: **175 passed, 4 skipped, 1 xfailed**, coverage **91.96%** (54 s). The 4 skips are the Stockfish tests;
+  the 1 xfail is `test_underpromotion_to_knight_is_recognised`, a **strict** xfail documenting BUG-008. `engine.py` (52%) and `engine_service.py` (73%)
+  are under-covered only because Stockfish is absent.
+- `app/`: `npm run typecheck` clean; `npm test` **94 passed, 2 skipped** (the e2e, no server running); `npm run build` ok.
+### 2a'. Measured 2026-11-29 on `main` 53870a6, Windows (Python 3.12.10), pytest started in a shell **without** Stockfish on PATH
+- `pytest --cov=chesstor --cov-fail-under=85`: **175 passed, 4 skipped, 1 xfailed**, coverage **92.90%** (209 s). Same as the sandbox run: the 4 skips are the Stockfish tests.
+- With `D:\FYP\tools\stockfish` added to PATH, `pytest -rs -q tests/test_api.py tests/test_evaluate_and_cli.py`: **23 passed, 0 skipped** (58 s). So the 4 skipped
+  tests pass with Stockfish. The tests only look for `stockfish` on PATH; `CHESSTOR_STOCKFISH` is honoured by the server only.
+- A **full** run with Stockfish on PATH is still pending (expected 179 passed, 1 xfailed, from 175 + 4).
+### 2b. Measured 2026-11-23 on a clean Windows clone (Python 3.12.10, Node 24.14, Stockfish on PATH), `main` a4bcf9d, before test_robustness.py
+- `ruff` clean; `pytest`: **167 passed, 0 skipped**, coverage **95.08%** (~3.5 min); `npm test` 94 passed + 2 skipped; typecheck and build clean.
+- 175 + 4 skipped = 179 = 167 + 12 (the 12 passing tests added in `tests/test_robustness.py`). So with Stockfish expect **179 passed, 1 xfailed**,
+  but that exact run has **not** been done. Re-run on Windows with Stockfish before quoting it in the report.
+### 2c. Not re-run since the earlier measurements
+- e2e against a live server (95 passed incl. 2 e2e on 2026-11-21 with Stockfish; 96/96 on an earlier tree). Needs the server on port 8000 because
+  `app/.env` pins `VITE_API_URL=http://localhost:8000`: run `chesstor serve --port 8000`, then in `app/`:
+  `$env:CHESSTOR_E2E_URL="http://127.0.0.1:8000"; npm test`.
+- Regression gate (`chesstor evaluate --scenario special --games 12 --seed 103` then `scripts/check_regression.py`): PASS on 2026-11-21; not re-run.
+- Everything above is **simulated or synthetic**. Nothing has run on a real board, real phone or real pieces.
 
-## 2. Verification at this checkpoint (measured 2026-11-21, Windows, Python 3.11.9, Node 22, `main` at the time of P0-T1)
-- `ruff check .`: clean.
-- `pytest --cov=chesstor --cov-fail-under=85`: **122 passed, 4 skipped**, coverage **90.93%** (110 s). The 4 skips are the Stockfish tests
-  (3 in `test_api.py`, 1 in `test_evaluate_and_cli.py`); Stockfish was **not on PATH** on this machine, which is also why `engine.py` (52%) and
-  `api/analysis.py` (28%) look under-covered here. CI installs Stockfish and covers them.
-- Regression gate `chesstor evaluate --scenario special --games 12 --seed 103` then `scripts/check_regression.py`: **PASS** (B4 1.000 / 0.0 false
-  confirmations; B1 0.125; B2 0.854; B3 0.802; B4-nomask 1.000).
-- `npm run typecheck` / `npm run build`: ok. `npm test` without a server: **93 passed, 2 skipped** (the e2e).
-- **e2e with a live server (4 attempts, 2026-11-21):** (1) plain: both failed, "Cannot reach the Chesstor server"; (2) `$env:VITE_API_URL=""`: same
-  (PowerShell deletes a variable set to an empty string, so `app/.env` still applied); (3) `$env:VITE_API_URL="http://127.0.0.1:8123"`: 94 passed,
-  1 failed (PGN e2e: server had no Stockfish); (4) server restarted with Stockfish: **9 files, 95 passed, 95 total (18.2 s)**. Cause of 1-2 = local
-  `app/.env` (`VITE_API_URL=http://localhost:8000`) bypassing the test's `/api` rewrite (BUG-021); CI has no `.env`. The e2e now confirms BUG-001/003
-  against the real server and Stockfish, but **only in jsdom, not on a phone** (BUG-014), so they stay "awaiting verification" until P0-T6/T7.
-- Not re-measured after Stockfish was installed: pytest (the 4 Stockfish tests were skipped in the 2026-11-21 run; expect 126 passed) and coverage.
-- Earlier evidence (not re-measured): TS projection matches OpenCV within 0.1 px; highlights land on the right squares for White and Black.
+## 3. NOT verified (say this out loud in the report and the defence)
+Real board, real camera, real phone, real hands, other piece materials, lighting variety, phone latency/fps/battery, Android build, WebView
+`getUserMedia`, browser pixel rendering of the overlay, overlay drift after the camera moves, the calibration assist on real frames, any user study.
+- **One real data point (BUG-015):** a webcam pointed at a second screen gave "board found, only 46/64 squares match". The geometry was fine; the
+  classical classifier failed on that picture. The `calib_debug.py --auto` grid (m = piece not seen, p = phantom, x = wrong colour) has not been
+  captured, so the cause (contrast, colour, glare) is unknown. **Do not lower the 60/64 pass mark.** A physical board is the better test.
 
-## 3. NOT verified
-- **No browser or phone run, no screenshots** (P0-T6..T8). Needed: Grid debug view on a real board for both colours (`docs/OVERLAY.md`) and the
-  demo-feed walkthrough. Attach to the PRs.
-- Letterboxing on a real phone (portrait/landscape) is the most likely thing to need adjusting; Stage 3 arrows and the eval chip are untested on a phone.
-- Overlay drift if the camera moves after calibration (no re-detection; `LOST_BOARD` has no vision trigger).
-- Android build and `getUserMedia` in the WebView are untested.
-- Everything on a real board (see `CONTEXT.md` section 6).
+## 4. Plan status
+- **Phase 0:** P0-T1..T4 done; P0-T5 done once the cleanup PR merges. **Open: P0-T6/T7/T8** (real-phone run, overlay check on a phone, one full
+  real game) = the blocker. A webcam overlay check with screenshots is in progress (2026-11-29). P0-T9 (report todos), P0-T10 (supervisor: React +
+  Capacitor vs Flutter, D-1; calendar, D-7), P0-T11 (licence table) open.
+- **Phase 1:** tooling only (validator, dataset card). No real recordings. Protocol text exists only in the Claude Project.
+- **Phase 2:** P2-T1 merged. P2-T6 simulated half done (`docs/P2-T6_findings.md`): BUG-006 is a duplicate of BUG-008 (under-promotion, not lighting);
+  BUG-005's "no-mask wins" is a simulator artefact (B4 commits while the hand is still on the board). The real-data half and P2-T2..T5, T7 wait for recordings.
+- **Phase 4 (early):** P4-T1 calibration assist merged, with a deliberate edit of the frozen `Live.tsx` (owner approved: Huzaifa).
+- **Phase 6 (early, Madiha):** P6-T2 store, P6-T4 tutor text, P6-T6 review speed.
+- **Hiyam, 27 Nov:** `tests/test_robustness.py` (+147 lines), including the strict xfail for BUG-008.
 
-## 4. Next steps, in order
-1. **Hiyam:** re-run pytest with Stockfish set to clear the 4 skips and update the pytest/coverage line in section 2 (optional); fill in section 2; log in `docs/SESSION_LOG.md`.
-2. **Huzaifa (P0-T6/T7), Madiha (P0-T7):** the real-phone run and overlay check; then BUG-001/002/003/014 can close. **Hiyam (P0-T8):** one full real game.
-3. **Madiha (P0-T10):** confirm React + Capacitor vs Flutter with the supervisor in writing.
-4. Then Phase 1 real-data collection (the biggest outstanding risk), then the real-data baseline (P2), learned recogniser, automatic board
-   detection, phone profiling, video analysis, data layer: see `docs/ROADMAP.md` and `WORK_DIVISION.md`.
-5. Report: 32 `\todo{}` markers remain (`grep -rno 'todo{' report/chapters | wc -l`); each member fills their own (P0-T9).
+## 5. FYP-1 Final: what remains (from the 2026-11-27 planning chat; **check against the handbook before relying on it**)
+The remaining deadline is the FYP-1 Final, an "integration readiness gate" needing about 60% of the committed scope, a demo that works beyond the
+happy path, a poster, and a report that matches the real system. Everything in Phases 2-9 beyond what is merged is FYP-2 work.
+1. Poster: **done** (reported 2026-11-29).
+2. Real or webcam overlay check with screenshots (P0-T7), then, if the setup works within a day, one partial real-board run (P0-T6/T8). Say plainly in
+   the demo when the feed is simulated.
+3. Report: clear the 32 `\todo{}` markers (each member their own); replace the old test counts (the report still quotes 93) with measured ones;
+   add the requirements traceability table (implemented / pending / descoped, with the acceptance check); close the mid-evaluation action register;
+   write the AI and tool disclosure honestly (a missing disclosure scores 0); write the FYP-2 evaluation plan (`docs/EVALUATION.md` has most of it).
+4. Formally revise the scope with the supervisor: video analysis, database wiring and the learned recogniser as FYP-2 items. Do not leave it silent.
+5. One rehearsal of the 15-minute demo; no module owner reads from the code.
 
-## 5. Pitfalls already hit (do not repeat)
-- A stability window longer than N frames at the camera FPS never confirms (0.5 s vs 8 frames @15 fps). Derive windows
-  from frame rate.
-- The classifier was right on every square but only ~0.65 confident on a white piece on a light square, below the
-  tracker's 0.70 "confident change" bar, so a move was never seen. Per-colour calibration fixed it. When a pipeline
+## 6. Paperwork still owed (not yet written into the repo)
+- `docs/DECISIONS.md` (last entry is #18): P4-T1 pulled forward and the frozen `Live.tsx` edit (owner approval); the history rewrite of
+  2026-11-22/23; Stockfish kept out of the repo (GPL, D-6); repo stays public.
+- `docs/BUGS.md`: BUG-001/003 are FIXED but need a real-device check before closing; BUG-007 is partly addressed (`corner_drift` exists, no `LOST_BOARD`
+  caller); add an S3 RISK "detector unmeasured on real frames"; add S4 PROC items (Node 24 jsdom `FormData` workaround in the e2e fetch wrapper, e2e needs
+  port 8000, stray files). BUG-015 stays open.
+- `docs/API.md` and `docs/ARCHITECTURE.md` do not mention `POST /api/sessions/{id}/detect` or `vision/detect.py`.
+- `docs/SESSION_LOG.md`: rows for the calibration assist, the screen test, the history rewrite/migration, and this hand-off rewrite.
+- Re-count report todos: `grep -rno 'todo{' report/chapters | wc -l` (an earlier `grep -rn ... | wc -l` gave 29 lines, the `-o` count 32: use one method everywhere).
+
+## 7. Pitfalls already hit (do not repeat)
+- A stability window longer than N frames at the camera FPS never confirms (0.5 s vs 8 frames @15 fps). Derive windows from frame rate.
+- A classifier right on every square but only ~0.65 confident on white-on-light was below the tracker's 0.70 bar, so no move was seen. When a pipeline
   "detects nothing", check confidences, not just labels.
-- Simulator noise independent per frame is far too easy (B4 = 100% even at 15% error); persistent errors are the
-  realistic stress test.
-- jsdom has no `ResizeObserver`/layout: tests must stub `getBoundingClientRect` and dispatch `resize`.
-- `python-chess` square indices start at a1=0; the board plane in the UI uses y = 8 - rank. Always go through
-  `projection.ts`/`BOARD_CORNER_ORDER`; never hand-roll the mapping.
-- Background processes die between tool calls in the authoring sandbox: run long jobs in the foreground, chunked.
-- `results/` is git-ignored: the report table (`report/tables/results.tex`) is committed, the raw JSON is not. Regenerate
-  with the commands in `docs/EVALUATION.md`.
+- Simulator noise independent per frame is far too easy; persistent errors are the realistic stress test.
+- jsdom has no `ResizeObserver`/layout: stub `getBoundingClientRect` and dispatch `resize`. Node 24's `fetch` does not serialise jsdom `FormData`.
+- `python-chess` squares: a1=0. UI board plane: y = 8 - rank. Always go through `projection.ts` / `BOARD_CORNER_ORDER`.
+- When a stage replaces something in a frozen file, search for the old thing and remove it in the same PR (the double status label).
+- `git add .` committed junk before; `src/` (Python is `src/chesstor/`) is not `app/src/` (web): check with `Select-String` after copying files.
+- PowerShell deletes a variable set to an empty string, so `$env:VITE_API_URL=""` does not override `app/.env`.
+- Phone browsers need HTTPS for the camera (BUG-017), and an HTTPS page cannot call an `http://` API: use tunnels for both, or the Capacitor build.
+- `results/` is git-ignored; `report/tables/results.tex` is committed. Long jobs: run in the foreground, chunked.
+- Windows says a folder is "in use" while a terminal, editor or server has it open.
 
-- Two components showing the same information (old `tracking-label` + new status badge) only showed up in the real-server e2e. When a stage replaces
-  something in a frozen file, search for the old thing and remove it in the same PR.
+## 8. Open decisions (owner: team + supervisor)
+| # | Decision | Needed by | Status |
+|---|---|---|---|
+| D-1 | Flutter (proposal) vs React + Capacitor (built) | now | assumed React; **get supervisor confirmation in writing** |
+| D-2 | DBMS | before Phase 6 | decided in the log (#18): SQLite; confirm in the report |
+| D-3 | On-device vs server inference | gate G5 | server for now; state honestly |
+| D-4 | Learned recogniser type | Phase 3 | open |
+| D-5 | Re-detect board automatically | Phase 4 | calibration assist exists; no mid-game re-detection |
+| D-6 | Licences (Stockfish/python-chess GPL; datasets; repo `LICENSE`) | before any distribution | unverified |
+| D-7 | FYP-2 calendar dates (assumed start 1 Feb 2027) | now | TBC with FYP office |
 
-## 6. Open decisions for the team
-- **Flutter (proposal) vs React + Capacitor (what exists)**: assumed React; confirm with the supervisor.
-- **Database / DBMS** for the optional-account data layer (schema drafted in report ch.5); not implemented.
-- Whether to re-detect the board automatically (needed for "camera moved" and for video analysis).
-- On-device inference vs laptop/server: currently the **core runs on the server**; state this honestly in the report.
+## 9. Ownership
+Huzaifa: CV pipeline, board reconstruction, phone capture, overlay geometry. Hiyam: state tracking, move inference, evaluation; owns the GitHub repo.
+Madiha: Stockfish/tutoring, data layer, dataset tooling, licences. Everyone: integration, testing, evaluation. Each member must be able to explain
+and modify their modules in the defence. Frozen shared files (`Live.tsx`, `api.ts`, `sessions.py`, `app.py`, `App.tsx`, `index.css`): ask the owner.
 
-## 7. Report status
-`report/` compiles (72 pages) but has **32 `\todo{}` markers** (counted 2026-11-21) (contribution per member, repo evidence, diagrams, Gantt,
-literature verification, licences, DBMS decision, AI-use disclosure wording). `grep -rno 'todo{' report/chapters | wc -l`.
+## 10. Change log of this file
+| Date | Who | Change |
+|---|---|---|
+| 2026-11-11 | (assistant draft) | rewritten for Iteration 2 |
+| 2026-11-21 | Hiyam + assistant | state after P0-T4 |
+| 2026-11-29 | Huzaifa + assistant | rewritten for `main` 53870a6: new modules, history rewrite, re-measured checks (2a), FYP-1 Final list, owed paperwork |
