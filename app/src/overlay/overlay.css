@@ -8,7 +8,7 @@
 .ov-dot-a1 { fill: #e8c06a; stroke: #000; stroke-width: 1; }
 .ov-label { fill: rgba(240, 220, 190, .7); font-family: ui-monospace, monospace; paint-order: stroke; stroke: rgba(0, 0, 0, .7); stroke-width: 2px; }
 .ov-label-corner { fill: #e8c06a; font-family: ui-monospace, monospace; font-weight: 700; paint-order: stroke; stroke: #000; stroke-width: 2.5px; }
-.overlay-debug-toggle { position: absolute; right: 10px; bottom: 8px; z-index: 5; pointer-events: auto; padding: 5px 10px; border-radius: 999px; font-size: 9px; color: var(--bronze-light, #d8bfa3); background: rgba(20, 20, 19, .72); border: 1px solid rgba(255, 255, 255, .12); }
+.overlay-debug-toggle { position: absolute; right: 10px; bottom: 8px; z-index: 5; pointer-events: auto; padding: 6px 12px; border-radius: 999px; font-size: 11px; color: var(--bronze-light, #d8bfa3); background: rgba(20, 20, 19, .72); border: 1px solid rgba(255, 255, 255, .12); }
 .overlay-debug-toggle.on { background: var(--bronze, #af8e71); color: var(--bg, #141413); }
 .live-boardview-wrap { position: relative; width: 300px; }
 .live-boardview-wrap .live-boardview { width: 100%; }
@@ -22,7 +22,7 @@
 .ov-hl-selected { fill: rgba(143, 175, 138, .3); stroke: rgba(143, 175, 138, .9); }
 
 .ov-hud { position: absolute; inset: 0; pointer-events: none; }
-.ov-status { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 11px; line-height: 1.2; color: #f4ead9; background: rgba(20, 20, 19, .72); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(6px); }
+.ov-status { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 16px); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.2; color: #f4ead9; background: rgba(20, 20, 19, .72); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(6px); }
 .ov-status-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--muted, #9a9288); }
 .ov-status-ok .ov-status-dot { background: var(--best, #8faf8a); box-shadow: 0 0 6px var(--best, #8faf8a); }
 .ov-status-busy .ov-status-dot { background: var(--amber, #e8a84c); }

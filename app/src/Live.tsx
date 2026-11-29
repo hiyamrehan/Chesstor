@@ -3,10 +3,16 @@ import { api, ApiError, type DetectResult, type EngineLine, type Snapshot } from
 import BoardView from "./Board";
 import Overlay from "./overlay/Overlay";
 import { demoCorners } from "./overlay/projection";
-import { contentRect, fmtEval, normalisedToPx, speakSan, tapToNormalised, type Color } from "./lib";
+import { contentRect, fmtEval, normalisedToPx, speakSan, tapToNormalised, type Color, type MediaFit } from "./lib";
 import { Back, Icon, Pressable, Glass } from "./ui";
 
 type Phase = "starting" | "calibrate" | "running" | "error";
+
+// The camera is shown WHOLE (letterboxed, CSS object-fit: contain on .live-video) in the space between the top bar and
+// the coaching sheet. "cover" (full-screen, cropped) was tried on 2026-11-29 and reverted the same day: on a real phone
+// it cropped the board edges, made calibration hard, and the sheet covered the arrows (BUG-022). Every px <-> frame
+// mapping (taps, the detected-board outline, the overlay projection) must use this same fit.
+const VIDEO_FIT: MediaFit = "contain";
 
 function grabFrame(video: HTMLVideoElement, maxW = 960): Promise<Blob> {
   const scale = Math.min(1, maxW / video.videoWidth);
@@ -63,6 +69,8 @@ export default function LiveSession({
   const [busy, setBusy] = useState(false);
   const [grid, setGrid] = useState(false);
   const [det, setDet] = useState<DetectResult | null>(null);
+  const [hud, setHud] = useState(true); // false = hide every panel/drawing over the camera for a clear view
+  const [sheetOpen, setSheetOpen] = useState(false); // coaching sheet: collapsed while calibrating, opened when tracking starts
   const tapsRef = useRef(taps);
   const videoRef = useRef<HTMLVideoElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -70,6 +78,29 @@ export default function LiveSession({
   const aliveRef = useRef(true);
   const spokenRef = useRef<string | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const screenRef = useRef<HTMLElement>(null);
+  const sheetRef = useRef<HTMLElement>(null);
+
+  // ---- layout: publish the coaching sheet's visible height so the overlay HUD and demo board stay above it -----
+  useEffect(() => {
+    const el = sheetRef.current;
+    const root = screenRef.current;
+    if (!el || !root) return;
+    const measure = () => {
+      const visible = hud ? el.getBoundingClientRect().height : 0;
+      root.style.setProperty("--sheet-h", `${Math.round(visible)}px`);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hud, sheetOpen]);
+
+  // open the coaching sheet once tracking starts (it only says "align the board" before that)
+  useEffect(() => {
+    if (phase === "running") setSheetOpen(true);
+  }, [phase]);
 
   // ---- session + camera lifecycle ---------------------------------------------------------------
   useEffect(() => {
@@ -195,7 +226,7 @@ export default function LiveSession({
     if (phase !== "calibrate" || !box || !v?.videoWidth || taps.length >= 4) return;
     const r = box.getBoundingClientRect();
     const px: [number, number] = [ev.clientX - r.left, ev.clientY - r.top];
-    const n = tapToNormalised(px[0], px[1], contentRect(r.width, r.height, v.videoWidth, v.videoHeight));
+    const n = tapToNormalised(px[0], px[1], contentRect(r.width, r.height, v.videoWidth, v.videoHeight, VIDEO_FIT));
     if (n) setTaps([...taps, { px, n }]);
   };
 
@@ -223,7 +254,7 @@ export default function LiveSession({
     const v = videoRef.current;
     if (!detNow?.corners || !box || !v?.videoWidth) return;
     const r = box.getBoundingClientRect();
-    const rect = contentRect(r.width, r.height, v.videoWidth, v.videoHeight);
+    const rect = contentRect(r.width, r.height, v.videoWidth, v.videoHeight, VIDEO_FIT);
     setError(null);
     setTaps(detNow.corners.map((n) => ({ px: normalisedToPx(n, rect), n })));
   };
@@ -253,25 +284,39 @@ export default function LiveSession({
   // ---- render --------------------------------------------------------------------------------------------
   const rows = snap && snap.analysis.status === "ready" && snap.turn === snap.color ? lineRows(snap) : [];
   const first = snap?.analysis.lines[0];
-  const evalLabel = first && snap ? fmtEval(first.cp, first.mate, snap.turn, snap.color) : "—";
+  // no chip at all until there is a number: a "—" chip looked like a minimise button
+  const evalLabel = first && snap ? fmtEval(first.cp, first.mate, snap.turn, snap.color) : null;
   const lm = snap?.last_move;
 
   return (
-    <main className="screen live-screen">
+    <main
+      ref={screenRef}
+      className={`screen live-screen ${hud ? "" : "hud-hidden"} ${sheetOpen ? "" : "sheet-collapsed"}`}
+      data-testid="live-screen"
+    >
       <div className="camera-field">
         <div className="live-top">
           <Back onClick={() => void end()} />
-          <div>
+          <div className="live-top-centre">
             <span className="live-pill"><i /> {simulated ? "DEMO" : "LIVE"}</span>
             <p>Move {snap ? Math.floor(snap.ply / 2) + 1 : 1}</p>
           </div>
-          <Pressable className={`voice-toggle glass ${voice ? "on" : ""}`} onClick={() => setVoice(!voice)}>
-            <Icon name="sound" size={16} /><span>AI Voice</span>
-          </Pressable>
+          <div className="live-top-actions">
+            <Pressable className={`voice-toggle glass ${voice ? "on" : ""}`} onClick={() => setVoice(!voice)} ariaLabel="AI voice">
+              <Icon name="sound" size={16} /><span>AI Voice</span>
+            </Pressable>
+            <Pressable
+              className={`hud-toggle glass ${hud ? "" : "off"}`}
+              onClick={() => setHud(!hud)}
+              ariaLabel={hud ? "Hide overlays" : "Show overlays"}
+            >
+              <Icon name={hud ? "eye" : "eyeOff"} size={18} />
+            </Pressable>
+          </div>
         </div>
 
         {simulated ? (
-          <div className="live-stage">
+          <div className="live-stage sim">
             {snap && (
               <div className="live-boardview-wrap">
                 <BoardView fen={snap.fen} orientation={color} lastMove={lm} className="live-boardview" />
@@ -291,7 +336,7 @@ export default function LiveSession({
             <p className="sim-tag">Simulated camera feed · hand occlusion injected</p>
           </div>
         ) : (
-          <div className="live-stage" ref={boxRef} onPointerDown={onTap}>
+          <div className="live-stage camera" ref={boxRef} onPointerDown={onTap}>
             <video ref={videoRef} className="live-video" playsInline muted autoPlay />
             {phase === "calibrate" && (
               <>
@@ -300,7 +345,7 @@ export default function LiveSession({
                   const v = videoRef.current;
                   if (!box || !v?.videoWidth) return null;
                   const r = box.getBoundingClientRect();
-                  const rect = contentRect(r.width, r.height, v.videoWidth, v.videoHeight);
+                  const rect = contentRect(r.width, r.height, v.videoWidth, v.videoHeight, VIDEO_FIT);
                   const good = detNow.mode === "check" ? !!detNow.ready : !!detNow.found;
                   return (
                     <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
@@ -315,9 +360,15 @@ export default function LiveSession({
                     </svg>
                   );
                 })()}
-                {taps.map((t, i) => (
-                  <span key={i} className="corner-dot" style={{ left: t.px[0], top: t.px[1] }}>{i + 1}</span>
-                ))}
+                {taps.map((t, i) => {
+                  const box = boxRef.current;
+                  const v = videoRef.current;
+                  const r = box?.getBoundingClientRect();
+                  const [x, y] = r && v?.videoWidth
+                    ? normalisedToPx(t.n, contentRect(r.width, r.height, v.videoWidth, v.videoHeight, VIDEO_FIT))
+                    : t.px;
+                  return <span key={i} className="corner-dot" style={{ left: x, top: y }}>{i + 1}</span>;
+                })}
                 <div className="calib-hint glass" onPointerDown={(e) => e.stopPropagation()}>
                   <strong>
                     {taps.length < 4
@@ -347,6 +398,7 @@ export default function LiveSession({
                 board={snap?.board ?? null}
                 media={{ w: videoRef.current?.videoWidth ?? 0, h: videoRef.current?.videoHeight ?? 0 }}
                 debug={grid}
+                fit={VIDEO_FIT}
               />
             )}
           </div>
@@ -368,14 +420,20 @@ export default function LiveSession({
         {phase === "calibrate" && error && <p className="calib-error">{error}</p>}
       </div>
 
-      <section className="feedback-sheet glass">
-        <div className="sheet-handle" />
+      <section ref={sheetRef} className="feedback-sheet glass" aria-hidden={!hud}>
+        <Pressable
+          className="sheet-handle"
+          onClick={() => setSheetOpen(!sheetOpen)}
+          ariaLabel={sheetOpen ? "Collapse coaching panel" : "Expand coaching panel"}
+        >
+          <i />
+        </Pressable>
         <div className="feedback-title">
           <div>
             <p className="eyebrow">{lm ? (lm.color === color ? "You played" : "Opponent played") : "Waiting for the first move"}</p>
             <h2>{lm ? <strong>{lm.san}</strong> : "Make a move on the board"}</h2>
           </div>
-          <span className="eval-score">{evalLabel}</span>
+          {evalLabel && <span className="eval-score">{evalLabel}</span>}
         </div>
         <div className="feedback-list">
           {!snap || phase === "calibrate" || phase === "starting" ? (

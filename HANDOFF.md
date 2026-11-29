@@ -38,6 +38,21 @@
 | Video analysis, analytics from stored games, accounts | not implemented | analytics = sample data (BUG-019) |
 | Report | compiles | **32 `\todo{}` markers** (counted 2026-11-21; re-count, see section 6) |
 
+### 1a. UI change 2026-11-29 (Hiyam + assistant), **not yet test-run**
+Responsive app shell (fills phones, centred 640px column on wide screens), fake phone status bar removed, home tools in a plain 2x2 grid,
+small text enlarged, live camera shown whole between the top bar and the coaching sheet (full-screen `cover` was tried and reverted after a real-phone test, BUG-022), landscape layout with a side panel, eye button hides all overlays,
+coaching sheet collapses from its handle, eval chip hidden until there is a number. Frozen files edited at the owner's (Hiyam's) request; Huzaifa
+to review `Overlay.tsx` / `projection.ts` (new optional `fit`, default unchanged) (DECISIONS #19). **Before merging run** `npm run typecheck && npm test
+&& npm run build` in `app/` (new tests: `Live.test.tsx`, cover cases in `lib.test.ts` and `projection.test.ts`). Open risks: BUG-023; BUG-022 needs a re-test on the phone.
+
+### 1b. Re-tracking for a hand-held phone, 2026-11-29 (Hiyam + assistant), BUG-007, **synthetic only**
+New `src/chesstor/vision/retrack.py` (`BoardRetracker`: optical flow from a keyframe + RANSAC homography). `LiveSession` builds one at calibrate
+and moves `H` and `snapshot.board.corners` with the board every frame, so the arrows follow the board. Frames where the board is not found, or
+the corners moved more than 0.3 square since the last frame, get quality 0 (dropped, no state change). `snapshot.board.tracking` = {ok, moving,
+lost_frames} is new (not yet typed in `api.ts`, not shown in the UI). Edits frozen `sessions.py` (owner Hiyam, DECISIONS #20). **Next:** test on a
+real phone held in the hand; if frames are dropped too often, look at `moving`/`lost_frames` before touching constants; consider a UI hint
+"hold still" when `tracking.moving`; decide what to do after many `lost_frames` (BUG-007 still has no `LOST_BOARD` trigger).
+
 ## 2. Measurements
 ### 2a. Measured 2026-11-29 on `main` 53870a6 (sandbox: Linux, Python 3.12.3, Node 22.23.5, **Stockfish NOT installed**)
 - `ruff check .`: all checks passed.
@@ -50,6 +65,11 @@
 - With `D:\FYP\tools\stockfish` added to PATH, `pytest -rs -q tests/test_api.py tests/test_evaluate_and_cli.py`: **23 passed, 0 skipped** (58 s). So the 4 skipped
   tests pass with Stockfish. The tests only look for `stockfish` on PATH; `CHESSTOR_STOCKFISH` is honoured by the server only.
 - A **full** run with Stockfish on PATH is still pending (expected 179 passed, 1 xfailed, from 175 + 4).
+### 2a''. Measured 2026-11-29 after re-tracking (Windows, Python 3.15.2 venv, Stockfish on PATH), working tree on `main` 6c0ef70 + uncommitted UI work
+- `ruff check .` pass; `pytest --cov=chesstor --cov-fail-under=85`: **189 passed, 1 xfailed**, coverage **95.30%** (139 s) = 179 + 10 new in `tests/test_retrack.py`.
+- `app/`: `npm run typecheck` clean; `npm test` **101 passed, 2 skipped** (e2e, no server); `npm run build` ok. This also covers the 1a UI work.
+- Seen: a script that calibrates a `LiveSession` with Stockfish on PATH does not exit (the engine worker thread / process is never closed). Pre-existing,
+  not caused by re-tracking; pytest itself exited normally in this run.
 ### 2b. Measured 2026-11-23 on a clean Windows clone (Python 3.12.10, Node 24.14, Stockfish on PATH), `main` a4bcf9d, before test_robustness.py
 - `ruff` clean; `pytest`: **167 passed, 0 skipped**, coverage **95.08%** (~3.5 min); `npm test` 94 passed + 2 skipped; typecheck and build clean.
 - 175 + 4 skipped = 179 = 167 + 12 (the 12 passing tests added in `tests/test_robustness.py`). So with Stockfish expect **179 passed, 1 xfailed**,
@@ -137,3 +157,4 @@ and modify their modules in the defence. Frozen shared files (`Live.tsx`, `api.t
 | 2026-11-11 | (assistant draft) | rewritten for Iteration 2 |
 | 2026-11-21 | Hiyam + assistant | state after P0-T4 |
 | 2026-11-29 | Huzaifa + assistant | rewritten for `main` 53870a6: new modules, history rewrite, re-measured checks (2a), FYP-1 Final list, owed paperwork |
+| 2026-11-29 | Hiyam + assistant | added 1a (responsive UI / full-screen camera change, untested) |

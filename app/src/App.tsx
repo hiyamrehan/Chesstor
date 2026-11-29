@@ -29,24 +29,6 @@ function BottomNav({ current, navigate }: { current: Screen; navigate: (screen: 
   );
 }
 
-function PhoneChrome() {
-  return (
-    <>
-      <div className="phone-status">
-        <strong>5:13 PM</strong>
-        <div className="status-icons" aria-hidden="true">
-          <span className="alarm-icon">◷</span>
-          <span className="bluetooth-icon">ᛒ</span>
-          <span className="wifi-icon"><i /><i /><i /></span>
-          <span className="signal-icon"><i /><i /><i /><i /></span>
-          <span className="battery-icon"><i /></span>
-        </div>
-      </div>
-      <div className="home-indicator"><i /></div>
-    </>
-  );
-}
-
 function Splash({ onComplete }: { onComplete: () => void }) {
   useEffect(() => {
     const timer = window.setTimeout(onComplete, 3400);
@@ -54,7 +36,6 @@ function Splash({ onComplete }: { onComplete: () => void }) {
   }, [onComplete]);
   return (
     <main className="auth-screen splash-screen">
-      <PhoneChrome />
       <div className="splash-rule rule-left" />
       <div className="splash-rule rule-right" />
       <div className="brand-lockup">
@@ -112,7 +93,6 @@ function AuthScreen({ mode, navigate, onGuest }: { mode: "login" | "signup"; nav
   const enabled = Boolean(email && password && (!isSignup || confirm));
   return (
     <main className="auth-screen">
-      <PhoneChrome />
       <div className="auth-content">
         <div className="auth-heading">
           <h1>{isSignup ? "Create your account." : "Welcome back."}</h1>

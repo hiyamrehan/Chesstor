@@ -55,8 +55,22 @@ export function fmtPawns(cp: number): string {
   return `${v >= 0 ? "+" : ""}${v.toFixed(2)}`;
 }
 
-/** Where the board sits inside an element when the video is letterboxed (object-fit: contain). */
-export function contentRect(cw: number, ch: number, vw: number, vh: number) {
+/** How a video is fitted into its element: letterboxed (`contain`) or scaled to fill and cropped (`cover`). */
+export type MediaFit = "contain" | "cover";
+
+/**
+ * Where the video frame sits inside an element of size cw x ch.
+ * - `contain` (default): the whole frame is visible, with bars on two sides.
+ * - `cover`: the frame fills the element and overflows it on two sides (x or y negative), so the edges are cropped.
+ * In both cases normalised frame coordinates map to px as `rect.x + n * rect.w`.
+ */
+export function contentRect(cw: number, ch: number, vw: number, vh: number, fit: MediaFit = "contain") {
+  if (fit === "cover") {
+    const s = Math.max(cw / vw, ch / vh);
+    const w = vw * s;
+    const h = vh * s;
+    return { x: (cw - w) / 2, y: (ch - h) / 2, w, h };
+  }
   const va = vw / vh;
   if (cw / ch > va) {
     const w = ch * va;

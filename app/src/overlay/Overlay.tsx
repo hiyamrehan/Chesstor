@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { BoardGeometry, Snapshot } from "../api";
+import type { MediaFit } from "../lib";
 import Arrows from "./Arrows";
 import Highlights from "./Highlights";
 import { buildOverlay } from "./model";
@@ -24,6 +25,8 @@ export interface OverlayProps {
   media: { w: number; h: number };
   /** draw a dot + name on all 64 square centres (calibration check) */
   debug?: boolean;
+  /** how the media is fitted into the box; must match the video's CSS object-fit. Default "contain". */
+  fit?: MediaFit;
 }
 
 function useBoxSize(ref: RefObject<HTMLElement | null>) {
@@ -49,12 +52,12 @@ function useBoxSize(ref: RefObject<HTMLElement | null>) {
 
 const pts = (poly: { x: number; y: number }[]) => poly.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
-export default function Overlay({ snapshot, board, media, debug = false }: OverlayProps) {
+export default function Overlay({ snapshot, board, media, debug = false, fit = "contain" }: OverlayProps) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBoxSize(ref);
   const projection = useMemo(
-    () => (board ? createProjection({ corners: board.corners, media, box }) : null),
-    [board, media.w, media.h, box.w, box.h], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (board ? createProjection({ corners: board.corners, media, box, fit }) : null),
+    [board, media.w, media.h, box.w, box.h, fit], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const model = useMemo(() => (snapshot ? buildOverlay(snapshot) : EMPTY_OVERLAY_MODEL), [snapshot]);
 

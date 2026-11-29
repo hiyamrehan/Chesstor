@@ -87,3 +87,32 @@ describe("normalisedToPx", () => {
     expect(normalisedToPx([1, 1], rect)).toEqual([rect.x + rect.w, rect.y + rect.h]);
   });
 });
+
+describe("contentRect cover (full-screen camera)", () => {
+  it("fills the box and crops the overflowing sides", () => {
+    // portrait phone screen 400x800, landscape 1280x720 video: height fills, sides are cropped
+    const r = contentRect(400, 800, 1280, 720, "cover");
+    expect(r.h).toBe(800);
+    expect(r.w).toBeCloseTo((1280 * 800) / 720, 6);
+    expect(r.y).toBe(0);
+    expect(r.x).toBeCloseTo((400 - r.w) / 2, 6);
+    expect(r.x).toBeLessThan(0);
+  });
+
+  it("maps every tap inside the box to a frame point, and back", () => {
+    const r = contentRect(390, 844, 720, 1280, "cover"); // portrait video on a taller portrait screen
+    expect(r.y).toBeLessThanOrEqual(0);
+    expect(r.x).toBeLessThanOrEqual(0);
+    for (const [x, y] of [[0, 0], [390, 844], [195, 422], [10, 800]] as const) {
+      const n = tapToNormalised(x, y, r)!;
+      expect(n).not.toBeNull();
+      const [px, py] = normalisedToPx(n, r);
+      expect(px).toBeCloseTo(x, 6);
+      expect(py).toBeCloseTo(y, 6);
+    }
+  });
+
+  it("equals contain when the aspect ratios match", () => {
+    expect(contentRect(360, 640, 720, 1280, "cover")).toEqual(contentRect(360, 640, 720, 1280));
+  });
+});

@@ -17,6 +17,7 @@ from ..vision.detect import PASS_MARK, diagnose, explain_failure, refine_corners
 from ..vision.frame import occlusion_mask, quality_score
 from ..vision.geometry import BOARD_CORNER_ORDER, homography, order_corners, rectify, white_side
 from ..vision.occupancy import OccupancyModel
+from ..vision.retrack import MOVING_SQUARES, BoardRetracker
 from .engine_service import ENGINE, classify
 
 STATUS = {
@@ -59,6 +60,7 @@ class LiveSession:
         self.tracker = Tracker(cfg)
         self.model: OccupancyModel | None = None
         self.H: np.ndarray | None = None
+        self.retrack: BoardRetracker | None = None     # follows the board while the camera moves (BUG-007)
         self.san: list[str] = []
         self.last_move: dict | None = None
         self.last_quality = 1.0
@@ -122,7 +124,9 @@ class LiveSession:
                 "orientation": {"rotation": int(k), "white_side": white_side(norm)},
                 "frame": {"width": int(w), "height": int(h)},
                 "calibration": {"start_match": int(score), "refined": refined},
+                "tracking": {"ok": True, "moving": False, "lost_frames": 0},
             }
+            self.retrack = BoardRetracker(img, c)
             if self.tracker.state == State.IDLE:
                 self.tracker.start()
             elif self.tracker.state == State.LOST_BOARD:
@@ -135,13 +139,31 @@ class LiveSession:
             if self.model is None or self.H is None:
                 raise CalibrationError("not calibrated")
             t = (time.monotonic() - self._t0) if t is None else t
+            trusted = self._retrack(img)
             canon = rectify(img, self.H)
-            self.last_quality = quality_score(canon)
+            # a frame taken while the board could not be located, or while the camera moved fast, is missing
+            # evidence (quality 0, so the tracker drops it), never a "change" of the position
+            self.last_quality = quality_score(canon) if trusted else 0.0
             vis = occlusion_mask(canon)
             self.last_visible = float(vis.mean())
             frame = ObservationFrame(t, self.model.predict(canon), vis, self.last_quality)
             self._feed(frame)
             return self.snapshot()
+
+    def _retrack(self, img: np.ndarray) -> bool:
+        """Move the locked corners with the board (hand-held phone). True if this frame can be trusted."""
+        if self.retrack is None or self.board_info is None:
+            return True
+        r = self.retrack.update(img)
+        moving = r.ok and r.step > MOVING_SQUARES
+        if r.ok:
+            h, w = img.shape[:2]
+            self.H = homography(r.corners, reorder=False)       # canonical order a8, h8, h1, a1
+            norm = (r.corners / np.array([w, h], dtype=np.float32)).astype(float)
+            self.board_info["corners"] = [[round(float(x), 5), round(float(y), 5)] for x, y in norm]
+            self.board_info["orientation"]["white_side"] = white_side(norm)
+        self.board_info["tracking"] = {"ok": r.ok, "moving": moving, "lost_frames": self.retrack.failures}
+        return r.ok and not moving
 
     # ---- simulated path ------------------------------------------------------------------------
     def tick(self, n: int = 5) -> dict:

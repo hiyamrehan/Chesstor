@@ -102,6 +102,24 @@ describe("perspective + letterboxing", () => {
       expect(c.y).toBeLessThanOrEqual(p.rect.y + p.rect.h);
     }
   });
+  it("fit 'cover' (full-screen camera): the frame fills the box and the corners land where the video shows them", () => {
+    // 720x1280 portrait video on a 390x844 phone screen: the video is scaled to 844 px tall and cropped left/right
+    const box = { w: 390, h: 844 };
+    const media = { w: 720, h: 1280 };
+    const p = createProjection({ corners: trapezoid, media, box, fit: "cover" })!;
+    const s = 844 / 1280;
+    expect(p.rect.h).toBeCloseTo(844);
+    expect(p.rect.w).toBeCloseTo(720 * s);
+    expect(p.rect.x).toBeCloseTo((390 - 720 * s) / 2);
+    // a8 is the first corner: normalised (0.3, 0.2) of the frame -> px through the cropped rect
+    const a8 = p.toScreen(0, 0);
+    expect(a8.x).toBeCloseTo(p.rect.x + 0.3 * p.rect.w, 6);
+    expect(a8.y).toBeCloseTo(0.2 * 844, 6);
+    // the default stays "contain", so existing callers are unchanged
+    const contain = createProjection({ corners: trapezoid, media, box })!;
+    expect(contain.rect.w).toBeCloseTo(390);
+    expect(contain.rect.x).toBeCloseTo(0);
+  });
 });
 
 describe("invalid input", () => {

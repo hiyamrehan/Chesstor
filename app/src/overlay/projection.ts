@@ -3,13 +3,13 @@
  *
  * Input: the four board corners the server found during calibration, as normalised (0..1) coordinates of the
  * camera frame, in canonical order [a8, h8, h1, a1] (see BoardGeometry in api.ts), plus the size of the media
- * (video) and of the element it is shown in. The video is letterboxed (object-fit: contain), so normalised
- * frame coordinates are mapped through `contentRect` first.
+ * (video) and of the element it is shown in. Normalised frame coordinates are mapped through `contentRect` first,
+ * using the same `fit` as the <video> element (letterboxed `contain` by default; the full-screen live camera uses `cover`).
  *
  * Board plane: x = file a..h (0..8), y = rank 8..1 (0..8). a8 = (0,0), h8 = (8,0), h1 = (8,8), a1 = (0,8).
  * Square "e4" occupies x in [4,5], y in [4,5].
  */
-import { contentRect } from "../lib";
+import { contentRect, type MediaFit } from "../lib";
 
 export interface Point {
   x: number;
@@ -93,10 +93,12 @@ export interface ProjectionInput {
   media: { w: number; h: number };
   /** pixel size of the element the overlay is drawn in */
   box: { w: number; h: number };
+  /** how the media is fitted into `box` (must match the video's CSS object-fit). Default "contain". */
+  fit?: MediaFit;
 }
 
 export interface Projection {
-  /** the letterboxed area (px, inside `box`) that actually shows the media */
+  /** the area (px, relative to `box`) the whole media frame occupies; with fit "cover" it is larger than `box` */
   rect: { x: number; y: number; w: number; h: number };
   squareCenter(sq: string): Point;
   /** four corners in canonical order: top-left, top-right, bottom-right, bottom-left of the square */
@@ -111,10 +113,10 @@ export interface Projection {
 }
 
 /** null when input is unusable (bad numbers, zero-size, or a degenerate / non-convex quad). */
-export function createProjection({ corners, media, box }: ProjectionInput): Projection | null {
+export function createProjection({ corners, media, box, fit = "contain" }: ProjectionInput): Projection | null {
   if (corners?.length !== 4 || !corners.every((c) => c?.length === 2 && c.every(Number.isFinite))) return null;
   if (![media.w, media.h, box.w, box.h].every((v) => Number.isFinite(v) && v > 0)) return null;
-  const rect = contentRect(box.w, box.h, media.w, media.h);
+  const rect = contentRect(box.w, box.h, media.w, media.h, fit);
   const px: Point[] = corners.map(([x, y]) => ({ x: rect.x + x * rect.w, y: rect.y + y * rect.h }));
   if (!convexNonDegenerate(px)) return null;
   const plane: Point[] = [{ x: 0, y: 0 }, { x: 8, y: 0 }, { x: 8, y: 8 }, { x: 0, y: 8 }];

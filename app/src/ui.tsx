@@ -32,7 +32,9 @@ export type IconName =
   | "chevron"
   | "spark"
   | "shield"
-  | "logout";
+  | "logout"
+  | "eye"
+  | "eyeOff";
 
 export const iconPaths: Record<IconName, ReactNode> = {
   home: <><path d="m3 11 9-8 9 8" /><path d="M5 10v10h14V10M9 20v-6h6v6" /></>,
@@ -52,6 +54,8 @@ export const iconPaths: Record<IconName, ReactNode> = {
   spark: <><path d="m12 2 1.3 5.7L19 9l-5.7 1.3L12 16l-1.3-5.7L5 9l5.7-1.3Z" /><path d="m19 15 .6 2.4L22 18l-2.4.6L19 21l-.6-2.4L16 18l2.4-.6Z" /></>,
   shield: <><path d="M12 2 4.5 5v6c0 5 3 8.8 7.5 11 4.5-2.2 7.5-6 7.5-11V5Z" /><path d="m9 12 2 2 4-5" /></>,
   logout: <><path d="M9 4H4v16h5M14 8l4 4-4 4M18 12H8" /></>,
+  eye: <><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeOff: <><path d="M4 4l16 16" /><path d="M9.9 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.8M6.4 7.4A16.6 16.6 0 0 0 2.5 12s3.5 6.5 9.5 6.5a9.4 9.4 0 0 0 4.3-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {

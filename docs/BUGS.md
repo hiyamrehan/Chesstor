@@ -22,7 +22,7 @@ minor; S4 idea/tech debt.
 | BUG-004 | S1 | LIMIT | OPEN | 3-5 | Hiyam | B4 misses false-confirmation target (<=1/100) under persistent errors: 1.4 (F), 5.1 (G); acc 0.83 / 0.70 |
 | BUG-005 | S2 | RISK | OPEN (diagnosed, simulated only) | 2 | Hiyam | B4-nomask beats B4 under persistent errors: B4 commits while the hand is still on the board; mask is needed vs a realistic hand. See `docs/P2-T6_findings.md`. Fix proposal for P4-T7; real-data half pending |
 | BUG-006 | S2 | BUG | OPEN (diagnosed: duplicate of BUG-008) | 2 | Hiyam | One dim-light game (condition B) ended with a wrong final board: it is an under-promotion (`dxc8=N`, tracker assumes Q), same under normal/dim/glare. Not a lighting or tracking failure |
-| BUG-007 | S2 | LIMIT | OPEN | 4 | Huzaifa | `LOST_BOARD` has no vision trigger; overlay/tracking drift if camera moves after calibration |
+| BUG-007 | S2 | LIMIT | PARTLY FIXED (synthetic only) | 4 | Huzaifa | Overlay/tracking drift if camera moves after calibration: **re-tracking added 2026-11-29** (`vision/retrack.py`, optical flow + RANSAC homography; corners follow the board, fast-motion and board-not-found frames dropped). Still no `LOST_BOARD` trigger (recalibration needs the start position, BUG-020). Needs a real hand-held phone test |
 | BUG-008 | S3 | LIMIT | OPEN | 3 | Huzaifa | Under-promotion not distinguishable (occupancy+colour only; queen assumed) |
 | BUG-009 | S3 | LIMIT | OPEN | 6 | shared | Sessions in memory only; CORS defaults to `*` (dev) |
 | BUG-010 | S3 | LIMIT | OPEN | 6 | Madiha | PGN review is synchronous; long games take tens of seconds; no job queue |
@@ -37,6 +37,8 @@ minor; S4 idea/tech debt.
 | BUG-019 | S2 | LIMIT | OPEN | 6 | Madiha | Video analysis returns 501; Analytics/Profile show sample data; no accounts/DB |
 | BUG-020 | S3 | LIMIT | OPEN | 4 | Hiyam | Assumes standard start position and white at the bottom of the rectified board; no mid-game join |
 | BUG-021 | S3 | BUG | OPEN | 0 | Huzaifa (test) / Hiyam (found) | e2e fails with "Cannot reach the Chesstor server" when a local `app/.env` sets `VITE_API_URL`; CI is unaffected |
+| BUG-022 | S2 | BUG | FIXED (awaiting verification) | 0 | Hiyam | Full-screen camera (`object-fit: cover`) cropped the frame; on a real phone calibration got much harder and the coaching sheet covered the arrows. Reverted to `contain` the same day |
+| BUG-023 | S3 | RISK | OPEN | 0 | Hiyam | Responsive layout + safe-area insets (`viewport-fit=cover`, `env(safe-area-inset-*)`) checked only in desktop headless Chrome at phone sizes; not on a real phone or the Capacitor WebView |
 
 ## Details (first entries; extend as bugs are worked)
 
@@ -95,6 +97,19 @@ minor; S4 idea/tech debt.
 
 ### BUG-014 Real-phone overlay unverified
 - Checklist lives in `docs/phases/PHASE_00_cleanup_and_smoke_test.md` (P0-T6..P0-T8).
+
+### BUG-022 Full-screen camera crops the frame edges
+- **Reported by / date:** Hiyam + assistant, 2026-11-29 (found while making the live camera full screen).
+- **Type / Severity / Phase / Owner:** RISK / S2 / 0 / Huzaifa (overlay geometry).
+- **What:** the live video now uses `object-fit: cover` (`VIDEO_FIT` in `Live.tsx`). Taps, the detected-board outline and the overlay projection use the
+  same fit (`contentRect(..., "cover")`), so drawings stay on the board, but parts of the frame outside the screen are not visible. If the phone delivers
+  a landscape stream (we ask for 1280x720) in portrait, the left/right edges are cropped and a board near the edge cannot be tapped.
+- **Seen:** headless Chrome fake camera (640x480 landscape) on a 393x873 viewport: the locked board outline extends past both screen edges (simulated).
+- **Confirmed on a real phone (Hiyam, 2026-11-29 21:53):** board much harder to set up in portrait; arrows hidden under the coaching sheet.
+- **Fix (2026-11-29):** `VIDEO_FIT = "contain"` again; the camera box now sits between the top bar and the sheet (`.live-stage.camera` uses
+  `--top-h` / `--sheet-h`), so the whole frame and all arrows are visible. Corner dots are redrawn from the normalised tap through the current
+  rect, so they stay put if the box resizes. New landscape layout: sheet and calibration card in a right-hand column.
+- **Not done:** a "fit / fill" toggle. **Verify:** real phone, both orientations: corner taps on the board corners, Grid dots on square centres.
 
 ## Template (copy below the register)
 ```
