@@ -78,15 +78,78 @@ NFR-R1 & False confirmations on held-out streams & Ch.~7 (simulated), FYP-2 (rea
 \bottomrule
 \end{longtable}
 
-\section{Requirements Traceability}
-\begin{longtable}{p{0.12\textwidth}p{0.28\textwidth}p{0.22\textwidth}p{0.25\textwidth}}
-\toprule Req. & Design element & Implementation & Test\\ \midrule
-FR-1.1/1.2 & Rectification & \texttt{vision/geometry.py} & \texttt{test\_vision.py}\\
-FR-1.3 & Observation & \texttt{vision/occupancy.py}, \texttt{observation.py} & \texttt{test\_vision.py}\\
-FR-1.4, 2.5 & Quality gate, mask & \texttt{tracker.update} & \texttt{test\_uc09, uc10}\\
-FR-2.1--2.3 & Confirmation policy & \texttt{tracker.py}, \texttt{candidates.py} & \texttt{test\_uc04, uc05}\\
-FR-2.4 & Hypothesis generation & \texttt{candidates.py} & \texttt{test\_candidates.py}, \texttt{uc06--08}\\
-FR-2.6, 2.8 & State machine & \texttt{tracker.py} & \texttt{test\_state\_machine.py}, \texttt{uc13, uc14}\\
-FR-3.1 & Engine wrapper & \texttt{engine.py} & \texttt{test\_stockfish\_*}\\
+\section{Requirements Traceability}\label{sec:traceability}
+Status as measured on the repository at the time of writing. \textbf{Done (sim.)} means implemented and passing its
+tests on simulated or synthetic input; \emph{nothing in this table has yet been demonstrated on a real board, real
+phone or real hands}. \textbf{Partial} means part of the requirement works or a stated limitation remains.
+\textbf{Pending} means not yet implemented or not yet measured. \textbf{FYP-2} means formally moved to the next
+semester (proposed scope revision, to be confirmed with the supervisor). File names are relative to \texttt{src/chesstor/}
+unless they start with \texttt{app/} or \texttt{tests/}.
+{\footnotesize
+\begin{longtable}{p{0.09\textwidth}p{0.11\textwidth}p{0.27\textwidth}p{0.40\textwidth}}
+\toprule Req. & Status & Implementation & Acceptance check and caveat\\ \midrule
+\endhead
+FR-1.1 & Done (sim.) & \texttt{vision/\allowbreak geometry.py} (\texttt{homography}, \texttt{rectify}) & \texttt{test\_\allowbreak vision.py}: \texttt{test\_\allowbreak rectify\_\allowbreak round\_\allowbreak trip\_\allowbreak and\_\allowbreak square\_\allowbreak split}, \texttt{test\_\allowbreak order\_\allowbreak corners\_\allowbreak is\_\allowbreak permutation\_\allowbreak invariant}. Synthetic images only.\\
+FR-1.2 & Done (sim.) & \texttt{vision/\allowbreak geometry.py} (\texttt{split\_\allowbreak squares}, border margin) & \texttt{test\_\allowbreak rectify\_\allowbreak round\_\allowbreak trip\_\allowbreak and\_\allowbreak square\_\allowbreak split} (64 crops).\\
+FR-1.3 & Done (sim.) & \texttt{vision/\allowbreak occupancy.py}, \texttt{observation.py} & \texttt{test\_\allowbreak occupancy\_\allowbreak model\_\allowbreak recovers\_\allowbreak board\_\allowbreak after\_\allowbreak moves}, \texttt{test\_\allowbreak probabilities\_\allowbreak validated\_\allowbreak shape}. Three classes (empty, white, black) plus a visibility flag; piece identity comes from the rules, not the image.\\
+FR-1.4 & Done (sim.) & \texttt{vision/\allowbreak frame.py} (\texttt{quality\_\allowbreak score}), \texttt{tracker.py} & \texttt{test\_\allowbreak uc10\_\allowbreak blurry\_\allowbreak frames\_\allowbreak have\_\allowbreak no\_\allowbreak authority}, \texttt{test\_\allowbreak quality\_\allowbreak drops\_\allowbreak for\_\allowbreak blurred\_\allowbreak and\_\allowbreak dark\_\allowbreak frames}.\\
+FR-1.5 & Partial & \texttt{vision/\allowbreak detect.py} (calibration assist), \texttt{vision/\allowbreak retrack.py} (re-tracking), \texttt{POST /\allowbreak api/\allowbreak sessions/\allowbreak {id}/\allowbreak detect} & \texttt{test\_\allowbreak detect.py}, \texttt{test\_\allowbreak retrack.py}. Synthetic only. No \texttt{LOST\_\allowbreak BOARD} trigger yet (BUG-007), so automatic re-detection after a lost board is not complete. Learned detector: FYP-2.\\
+FR-2.1 & Done (sim.) & \texttt{tracker.py} & \texttt{test\_\allowbreak uc13\_\allowbreak illegal\_\allowbreak physical\_\allowbreak move\_\allowbreak preserves\_\allowbreak trusted\_\allowbreak state}, \texttt{test\_\allowbreak physically\_\allowbreak illegal\_\allowbreak change\_\allowbreak is\_\allowbreak never\_\allowbreak committed}.\\
+FR-2.2 & Done (sim.) & \texttt{tracker.py} (stability window derived from frame rate) & \texttt{test\_\allowbreak uc03\_\allowbreak no\_\allowbreak move\_\allowbreak 30s\_\allowbreak gives\_\allowbreak zero\_\allowbreak false\_\allowbreak moves}, \texttt{test\_\allowbreak uc04\_\allowbreak pawn\_\allowbreak move\_\allowbreak confirmed\_\allowbreak exactly\_\allowbreak once}.\\
+FR-2.3 & Done (sim.) & \texttt{tracker.py}, \texttt{candidates.py} (1--2 ply hypotheses, margin rule) & \texttt{test\_\allowbreak candidates.py}, \texttt{test\_\allowbreak missed\_\allowbreak ply\_\allowbreak is\_\allowbreak recovered\_\allowbreak with\_\allowbreak two\_\allowbreak ply\_\allowbreak hypothesis}; baselines B1--B4 in \texttt{evaluate.py}. Simulated; B4 misses the false-confirmation target under persistent errors (BUG-004).\\
+FR-2.4 & Partial & \texttt{candidates.py} & \texttt{test\_\allowbreak uc05\_\allowbreak capture}, \texttt{test\_\allowbreak uc06\_\allowbreak castling\_\allowbreak kingside\_\allowbreak and\_\allowbreak queenside}, \texttt{test\_\allowbreak uc07\_\allowbreak en\_\allowbreak passant}, \texttt{test\_\allowbreak uc08\_\allowbreak promotion\_\allowbreak defaults\_\allowbreak to\_\allowbreak queen}. Under-promotion is not recognised (BUG-008): strict xfail \texttt{test\_\allowbreak underpromotion\_\allowbreak to\_\allowbreak knight\_\allowbreak is\_\allowbreak recognised}. Learned recogniser: FYP-2.\\
+FR-2.5 & Done (sim.) & \texttt{observation.py}, \texttt{vision/\allowbreak frame.py} (\texttt{occlusion\_\allowbreak mask}) & \texttt{test\_\allowbreak uc09\_\allowbreak hand\_\allowbreak hover\_\allowbreak causes\_\allowbreak no\_\allowbreak false\_\allowbreak move}, \texttt{test\_\allowbreak fully\_\allowbreak occluded\_\allowbreak frames\_\allowbreak commit\_\allowbreak nothing}. Synthetic hands only.\\
+FR-2.6 & Done (sim.) & \texttt{tracker.py} (state machine) & \texttt{test\_\allowbreak uc12\_\allowbreak ambiguous\_\allowbreak observation\_\allowbreak invents\_\allowbreak no\_\allowbreak move}, \texttt{test\_\allowbreak uc13\_\allowbreak unresolved\_\allowbreak conflict\_\allowbreak escalates\_\allowbreak to\_\allowbreak manual\_\allowbreak correction}, \texttt{test\_\allowbreak state\_\allowbreak machine.py}.\\
+FR-2.7 & Done (sim.) & \texttt{tracker.py} (rights come from the move history via python-chess) & \texttt{test\_\allowbreak uc06\_\allowbreak castling\_\allowbreak kingside\_\allowbreak and\_\allowbreak queenside}, \texttt{test\_\allowbreak uc07\_\allowbreak en\_\allowbreak passant}.\\
+FR-2.8 & Done (sim.) & \texttt{tracker.py}, \texttt{POST /\allowbreak api/\allowbreak sessions/\allowbreak {id}/\allowbreak manual} & \texttt{test\_\allowbreak uc14\_\allowbreak manual\_\allowbreak correction\_\allowbreak then\_\allowbreak tracking\_\allowbreak continues}, \texttt{test\_\allowbreak manual\_\allowbreak correction\_\allowbreak endpoint}, \texttt{test\_\allowbreak manual\_\allowbreak set\_\allowbreak replaces\_\allowbreak trusted\_\allowbreak state}.\\
+FR-3.1 & Done (sim.) & \texttt{engine.py}, \texttt{api/\allowbreak engine\_\allowbreak service.py} (confirmed states only) & \texttt{test\_\allowbreak engine\_\allowbreak lines\_\allowbreak are\_\allowbreak attached\_\allowbreak after\_\allowbreak confirmation}, \texttt{test\_\allowbreak stockfish\_\allowbreak returns\_\allowbreak best\_\allowbreak move\_\allowbreak for\_\allowbreak confirmed\_\allowbreak state}. These need Stockfish on PATH (skipped otherwise).\\
+FR-3.2 & Done (sim.) & \texttt{tutor.py} (\texttt{tag\_\allowbreak for}), \texttt{api/\allowbreak analysis.py} & \texttt{test\_\allowbreak tutor.py} (33 tests), \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}. Four classes are implemented (Best, Good, Mistake, Blunder), more than the three named in the requirement; the wording of FR-3.2 should be updated. Feedback text is templated from engine numbers only.\\
+FR-4.1a & Partial & Live view with overlay: \texttt{app/\allowbreak src/\allowbreak Live.tsx}, \texttt{app/\allowbreak src/\allowbreak overlay/\allowbreak } & Overlay and app tests in \texttt{app/\allowbreak } (\texttt{npm test}), \texttt{test\_\allowbreak overlay\_\allowbreak geometry.py}. Runs on a simulated feed; never shown on a real phone camera (BUG-014).\\
+FR-4.1b & Done (sim.) & PGN upload and review: \texttt{POST /\allowbreak api/\allowbreak analyze/\allowbreak pgn}, \texttt{api/\allowbreak analysis.py}, \texttt{app/\allowbreak src/\allowbreak Review.tsx} & \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}, \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak reports\_\allowbreak truncation}, \texttt{test\_\allowbreak pgn\_\allowbreak endpoint\_\allowbreak validation}. Timing: \texttt{scripts/\allowbreak time\_\allowbreak review.py} (about 0.12 s per ply at 120 ms per position).\\
+FR-4.1c & FYP-2 & \texttt{POST /\allowbreak api/\allowbreak analyze/\allowbreak video} returns 501 & \texttt{test\_\allowbreak api\_\allowbreak video\_\allowbreak analysis\_\allowbreak is\_\allowbreak not\_\allowbreak implemented\_\allowbreak yet}. Proposed for FYP-2 (needs automatic board detection on real video); to be confirmed with the supervisor.\\
+FR-4.1d & Partial & \texttt{store.py} (SQLite, consent-gated, delete one or all) & \texttt{test\_\allowbreak store.py} (12 tests). Not yet wired into the API or the app; history screen is pending.\\
+FR-4.1e & Pending & Analytics screen shows sample data (BUG-019) & Analytics from stored games is not implemented; planned for FYP-2 (P6-T3).\\
+FR-4.2 & Partial & Guest button in \texttt{app/\allowbreak src/\allowbreak App.tsx}; \texttt{store.py} stores nothing without consent & \texttt{test\_\allowbreak nothing\_\allowbreak is\_\allowbreak saved\_\allowbreak without\_\allowbreak consent}, \texttt{test\_\allowbreak no\_\allowbreak column\_\allowbreak can\_\allowbreak hold\_\allowbreak raw\_\allowbreak images}. Optional sign-in is not implemented.\\
+NFR-R1 & Partial & \texttt{evaluate.py}, \texttt{scripts/\allowbreak check\_\allowbreak regression.py} & Simulated held-out seeds only. Target (at most 1 false confirmation per 100 events) is missed by B4 under persistent errors (BUG-004). Real data: FYP-2.\\
+NFR-R2 & Partial & \texttt{tracker.py} & \texttt{test\_\allowbreak board\_\allowbreak lost\_\allowbreak then\_\allowbreak recovered\_\allowbreak resumes\_\allowbreak tracking}, \texttt{test\_\allowbreak manual\_\allowbreak correction\_\allowbreak then\_\allowbreak play\_\allowbreak continues}. Simulated; no measured recovery rate on real failures.\\
+NFR-R3 & Pending & None & No 30--60 minute session has been run, simulated or real. FYP-2.\\
+NFR-U1 & Done (sim.) & \texttt{app/\allowbreak src/\allowbreak overlay/\allowbreak Status.tsx}, \texttt{Overlay.tsx} & \texttt{Overlay.test.tsx}, \texttt{Stage2.test.tsx}. Not judged by users yet.\\
+NFR-U2 & Partial & Calibration assist (\texttt{vision/\allowbreak detect.py}) & \texttt{test\_\allowbreak detect.py}. Works on synthetic boards. On one real webcam picture the board was found but only 46 of 64 squares matched (BUG-015).\\
+NFR-U3 & Partial & Tone-agnostic occlusion mask (decision 10) & \texttt{test\_\allowbreak occlusion\_\allowbreak mask\_\allowbreak flags\_\allowbreak hand\_\allowbreak but\_\allowbreak not\_\allowbreak pieces\_\allowbreak or\_\allowbreak wood}. Not tested on real hands of different size or skin tone.\\
+NFR-P1 & Pending & None measured & Latency per stage is planned for FYP-2 (P5-T3). No real-device number exists yet.\\
+NFR-P2 & Pending & None measured & Phone frame rate and battery are measured in FYP-2.\\
+NFR-P3 & Done (sim.) & \texttt{api/\allowbreak engine\_\allowbreak service.py} (\texttt{CHESSTOR\_\allowbreak ENGINE\_\allowbreak MS}), \texttt{time\_\allowbreak ms} form field (30--1000 ms) & \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder} uses 80 ms per position.\\
+NFR-S1 & Partial & Frames are processed in memory by a server on the laptop; nothing is stored (decision 12) & The phone sends frames to that server over the local network. This is "local" only when the server runs on the user's own laptop. State this in the report.\\
+NFR-S2 & Done (sim.) & \texttt{store.py} & \texttt{test\_\allowbreak nothing\_\allowbreak is\_\allowbreak saved\_\allowbreak without\_\allowbreak consent}, \texttt{test\_\allowbreak consent\_\allowbreak can\_\allowbreak be\_\allowbreak withdrawn}, \texttt{test\_\allowbreak delete\_\allowbreak all\_\allowbreak wipes\_\allowbreak everything\_\allowbreak but\_\allowbreak keeps\_\allowbreak the\_\allowbreak consent\_\allowbreak choice}. Only moves, FEN and engine numbers are stored.\\
+NFR-S3 & Partial & Licence table in Ch.~9 & Two dataset licences are not yet confirmed (Roboflow page, Wölflein dataset). No texttt{LICENSE} file yet (decision D-6).\\
 \bottomrule
 \end{longtable}
+}
+
+\subsection{Use-case coverage}
+{\footnotesize
+\begin{longtable}{p{0.09\textwidth}p{0.11\textwidth}p{0.25\textwidth}p{0.42\textwidth}}
+\toprule Use case & Status & Name & Test or evidence\\ \midrule
+\endhead
+UC-01 & Done (sim.) & Calibrate board & \texttt{test\_\allowbreak camera\_\allowbreak pipeline\_\allowbreak calibrates\_\allowbreak and\_\allowbreak confirms\_\allowbreak a\_\allowbreak move}, \texttt{test\_\allowbreak calibration\_\allowbreak rejects\_\allowbreak wrong\_\allowbreak orientation}\\
+UC-02 & Done (sim.) & Initialise from starting position & \texttt{test\_\allowbreak simulated\_\allowbreak session\_\allowbreak tracks\_\allowbreak whole\_\allowbreak demo\_\allowbreak game}\\
+UC-03 & Done (sim.) & Observe stable board & \texttt{test\_\allowbreak uc03\_\allowbreak no\_\allowbreak move\_\allowbreak 30s\_\allowbreak gives\_\allowbreak zero\_\allowbreak false\_\allowbreak moves}\\
+UC-04 & Done (sim.) & Player moves a piece & \texttt{test\_\allowbreak uc04\_\allowbreak pawn\_\allowbreak move\_\allowbreak confirmed\_\allowbreak exactly\_\allowbreak once}\\
+UC-05 & Done (sim.) & Capture & \texttt{test\_\allowbreak uc05\_\allowbreak capture}\\
+UC-06 & Done (sim.) & Castling & \texttt{test\_\allowbreak uc06\_\allowbreak castling\_\allowbreak kingside\_\allowbreak and\_\allowbreak queenside}\\
+UC-07 & Done (sim.) & En passant & \texttt{test\_\allowbreak uc07\_\allowbreak en\_\allowbreak passant}\\
+UC-08 & Partial & Promotion & \texttt{test\_\allowbreak uc08\_\allowbreak promotion\_\allowbreak defaults\_\allowbreak to\_\allowbreak queen}; under-promotion fails (BUG-008, strict xfail)\\
+UC-09 & Done (sim.) & Hand occlusion & \texttt{test\_\allowbreak uc09\_\allowbreak hand\_\allowbreak hover\_\allowbreak causes\_\allowbreak no\_\allowbreak false\_\allowbreak move}, \texttt{test\_\allowbreak hand\_\allowbreak hovering\_\allowbreak over\_\allowbreak pieces\_\allowbreak creates\_\allowbreak no\_\allowbreak phantom\_\allowbreak move}\\
+UC-10 & Done (sim.) & Camera shake / blur & \texttt{test\_\allowbreak uc10\_\allowbreak blurry\_\allowbreak frames\_\allowbreak have\_\allowbreak no\_\allowbreak authority}, \texttt{test\_\allowbreak follows\_\allowbreak a\_\allowbreak shaking\_\allowbreak camera}\\
+UC-11 & Partial & Lighting change & Dim and glare conditions in the simulated evaluation (\texttt{docs/\allowbreak P2-T6\_\allowbreak findings.md}); real lighting not tested\\
+UC-12 & Done (sim.) & Ambiguous observation & \texttt{test\_\allowbreak uc12\_\allowbreak ambiguous\_\allowbreak observation\_\allowbreak invents\_\allowbreak no\_\allowbreak move}\\
+UC-13 & Done (sim.) & Illegal physical move & \texttt{test\_\allowbreak uc13\_\allowbreak illegal\_\allowbreak physical\_\allowbreak move\_\allowbreak preserves\_\allowbreak trusted\_\allowbreak state}\\
+UC-14 & Done (sim.) & Manual correction & \texttt{test\_\allowbreak uc14\_\allowbreak manual\_\allowbreak correction\_\allowbreak then\_\allowbreak tracking\_\allowbreak continues}\\
+UC-15 & Pending & Long session (30--60 min) & Not run (see NFR-R3)\\
+UC-16 & Done (sim.) & Engine analysis & \texttt{test\_\allowbreak engine\_\allowbreak lines\_\allowbreak are\_\allowbreak attached\_\allowbreak after\_\allowbreak confirmation} (needs Stockfish)\\
+UC-17 & Partial & Upload PGN / video & PGN: \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}. Video: proposed for FYP-2. Storing the game: \texttt{store.py}, not yet wired\\
+\bottomrule
+\end{longtable}
+}
+\noindent In total: 17 requirements are \emph{Done (sim.)}, 11 are \emph{Partial}, 4 are \emph{Pending} and 1 is moved to FYP-2.
+The real-device evidence needed to move a row from \emph{Done (sim.)} to \emph{Done} is planned for FYP-2 (Chapter~10).
