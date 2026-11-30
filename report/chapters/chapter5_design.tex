@@ -67,21 +67,54 @@ transitions), \emph{EngineResult}. \todo{Insert class diagram.}
 \textbf{Why accounts?} Live tracking and analysis of a single game need no account. An account is justified only
 to (a) keep game history and analytics across devices and (b) back up PGNs. We therefore provide \textbf{guest mode}
 (on-device storage only) and \textbf{optional sign-in}.
-\textbf{Schema (relational draft):}
+\textbf{Schema (as implemented in \texttt{store.py}; Figure~\ref{fig:erd}):}
 \begin{longtable}{p{0.18\textwidth}p{0.7\textwidth}}
 \toprule Table & Key fields\\ \midrule
 user & user\_id PK, email, display\_name, created\_at (cloud only; absent in guest mode)\\
-game & game\_id PK, user\_id FK null, source (live/pgn/video), started\_at, result, pgn\_text\\
-move & game\_id FK, ply, san, uci, fen\_after, confirmed\_at, confidence\\
-analysis & game\_id FK, ply, eval\_cp, mate\_in, best\_move, classification (best/weak/blunder), explanation\\
-session\_log & session\_id PK, game\_id FK, device, model\_version, config\_version, events\_json\\
+game & game\_id PK, user\_id FK null (cloud only), source (live/pgn/video), started\_at, result, color, pgn\_text\\
+move & (game\_id FK, ply) PK, san, uci, fen\_after, confirmed\_at, confidence\\
+analysis & (game\_id FK, ply) PK, eval\_cp, mate\_in, best\_move, classification (Best/Good/Mistake/Blunder), loss\_cp, accuracy, explanation\\
+session\_log & session\_id PK, game\_id FK null, device, model\_version, config\_version, events\_json\\
+meta & key PK, value (schema version, consent flag and its time)\\
 \bottomrule
 \end{longtable}
 \textbf{DBMS decision.} The guest store uses SQLite through the Python standard library: one local file per device, no
 server, no extra dependency and no licence issue (SQLite is in the public domain). It matches the privacy rule that only
 derived state (moves, FEN, engine numbers) is kept, and only after the person has agreed; nothing is written before
 consent, and one game or the whole history can be deleted at any time. A cloud database would be needed only for
-cross-device history, and would add the \texttt{user} table. \todo{Draw the ERD; team to confirm the decision.}
+cross-device history, and would add the \texttt{user} table. The decision is recorded as number~18 in
+\texttt{docs/DECISIONS.md}.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  ent/.style={draw, rectangle split, rectangle split parts=2, rectangle split part fill={black!12, white},
+              font=\small, inner sep=4pt, text width=5.2cm, align=left},
+  cloud/.style={ent, dashed},
+  rel/.style={thick},
+  mult/.style={font=\footnotesize\bfseries, fill=white, inner sep=1pt}]
+\node[cloud] (user) at (0,8) {\textbf{user} \textit{(cloud only)} \nodepart{second}
+  user\_id (PK)\\ email\\ display\_name\\ created\_at};
+\node[ent] (game) at (0,3.3) {\textbf{game} \nodepart{second}
+  game\_id (PK)\\ user\_id (FK, nullable)\\ source: live | pgn | video\\ started\_at\\ result\\ color\\ pgn\_text};
+\node[ent] (move) at (-6.6,-3) {\textbf{move} \nodepart{second}
+  game\_id (PK, FK)\\ ply (PK)\\ san\\ uci\\ fen\_after\\ confirmed\_at\\ confidence};
+\node[ent] (analysis) at (0,-3.6) {\textbf{analysis} \nodepart{second}
+  game\_id (PK, FK)\\ ply (PK)\\ eval\_cp\\ mate\_in\\ best\_move\\ classification\\ loss\_cp\\ accuracy\\ explanation};
+\node[ent] (slog) at (6.6,-3) {\textbf{session\_log} \nodepart{second}
+  session\_id (PK)\\ game\_id (FK, nullable)\\ device\\ model\_version\\ config\_version\\ events\_json};
+\draw[rel, dashed] (user.south) -- node[mult, pos=0.12] {0..1} node[mult, pos=0.88] {*} (game.north);
+\draw[rel] (game.south west) -- ++(0,-0.9) -| node[mult, pos=0.05, xshift=-6pt] {1} node[mult, pos=0.95] {*} (move.north);
+\draw[rel] (game.south) -- node[mult, pos=0.08, xshift=8pt] {1} node[mult, pos=0.92, xshift=8pt] {*} (analysis.north);
+\draw[rel] (game.south east) -- ++(0,-0.9) -| node[mult, pos=0.05, xshift=6pt] {0..1} node[mult, pos=0.95] {*} (slog.north);
+\end{tikzpicture}}
+\caption{Entity--relationship diagram of the local game store (\texttt{store.py}). A \texttt{meta} table (key, value) holds the
+schema version and the consent flag and is not drawn. The \texttt{user} table exists only in a cloud deployment; the guest
+store on the device has no account. Deleting a game removes its moves and analysis (cascade); a session log is kept with a
+null game reference.}
+\label{fig:erd}
+\end{figure}
 
 \section{Process / Behavior Design}
 The session state machine (IDLE, CALIBRATING, INITIALIZING, TRACKING, TRANSITION, CONFIRMING, UNCERTAIN,
