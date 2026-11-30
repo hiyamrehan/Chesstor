@@ -56,6 +56,55 @@ def test_valid_recording_passes(tmp_path):
     assert rec.errors == [] and rec.warnings == []
 
 
+def test_frame_source_must_be_exactly_one_and_exist(tmp_path):
+    folder = make_rec(tmp_path, video_file="clip.mp4", frames_dir="frames")
+    assert any("not both" in e for e in errors_of(folder))
+    folder = make_rec(tmp_path, board_name="wood2", video_file="clip.mp4")
+    assert any("video_file" in e and "not found" in e for e in errors_of(folder))
+    (folder / "clip.mp4").write_bytes(b"x")
+    assert errors_of(folder) == []
+    folder = make_rec(tmp_path, board_name="wood3", frames_dir="frames", fps=7)
+    assert any("frames_dir" in e and "not found" in e for e in errors_of(folder))
+    (folder / "frames").mkdir()
+    assert errors_of(folder) == []
+
+
+def test_replay_keys_are_optional(tmp_path):
+    rec = validate_recording(make_rec(tmp_path), "D3")
+    assert rec.errors == [] and rec.warnings == []
+    rec = validate_recording(make_rec(tmp_path, board_name="wood2", fps=7), "D3")
+    assert rec.errors == []                          # an fps without a source is harmless
+
+
+def test_fps_rules(tmp_path):
+    folder = make_rec(tmp_path, frames_dir="frames")
+    (folder / "frames").mkdir()
+    assert any("fps is required" in e for e in errors_of(folder))
+    for bad in (0, -5, "7", True):
+        folder = make_rec(tmp_path, board_name=f"b{abs(hash(str(bad))) % 1000}", video_file="v.mp4", fps=bad)
+        (folder / "v.mp4").write_bytes(b"x")
+        assert any("fps must be a positive number" in e for e in errors_of(folder)), bad
+
+
+def test_calibration_keys(tmp_path):
+    good = {"time_s": 0.5, "corners": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]}
+    folder = make_rec(tmp_path, video_file="v.mp4", calibration=good)
+    (folder / "v.mp4").write_bytes(b"x")
+    assert errors_of(folder) == []
+    bad_cases = [
+        ("a", "calibration must be an object"),
+        ({"time_s": -1}, "time_s"),
+        ({"time_s": "0.5"}, "time_s"),
+        ({"corners": [[0.1, 0.1]] * 3}, "corners"),
+        ({"corners": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [1.5, 0.9]]}, "corners"),
+        ({"corners": [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1]]}, "corners"),
+    ]
+    for i, (cal, word) in enumerate(bad_cases):
+        folder = make_rec(tmp_path, board_name=f"c{i}", video_file="v.mp4", calibration=cal)
+        (folder / "v.mp4").write_bytes(b"x")
+        assert any(word in e for e in errors_of(folder)), cal
+
+
 def test_parse_moves_accepts_lines_and_pgn_movetext():
     assert parse_moves("e4\ne5\n") == ["e4", "e5"]
     assert parse_moves("1. e4 e5 2. Nf3 Nc6 1/2-1/2") == ["e4", "e5", "Nf3", "Nc6"]
