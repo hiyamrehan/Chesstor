@@ -8,7 +8,16 @@ video analysis; tutor/analytics; data layer; mobile profiling; acceptance study.
 Per the proposal: Huzaifa (CV pipeline, board reconstruction), Hiyam (state tracking, move inference), Madiha
 (Stockfish, tutoring logic); everyone on integration, testing, evaluation.
 \section{Contribution of Each Team Member}
-\todo{Each member to write 3--5 sentences of what they personally built, with commit hashes/PR links. Must match the repository history; do not fill in generically.}
+\paragraph{Madiha Shazad (23I-0784).} Built the third overlay stage: arrow geometry for straight, knight, castling and
+promotion moves with tests (\texttt{ae8beaf}), the arrow drawing (\texttt{39f7f33}) and the evaluation chip wired into the
+status display (\texttt{2bf13e7}), merged in PR~\#1. In Phase~0 she fixed the evaluation-chip layout (BUG-002), repository
+hygiene and the licence table (\texttt{85a01da}, PR~\#3). She added the dataset validator with tests (\texttt{c0bec9f}, PR~\#4)
+and the dataset card template (\texttt{6eeeb02}, PR~\#5). In Phase~6 she added the deterministic tutor feedback text
+(\texttt{6c30b06}, PR~\#6), the PGN review fixes and timing script (\texttt{3ed130b}, PR~\#7) and the SQLite game store with
+consent (\texttt{ce82759}, PR~\#11). She also prepared the participant consent form and the requirements traceability table.
+Much of this was drafted with the AI assistant and then applied, tested and reviewed by her; see Section~\ref{sec:ai-disclosure}.
+\todo{Madiha: check each hash and sentence against the repository history; add anything not listed (engine work, meetings, supervisor contact).}
+\todo{Hiyam and Huzaifa: add your own paragraph in the same form (3--5 sentences, commit hashes and PR numbers).}
 \section{Repository and Version Control Evidence}
 Branching: \texttt{main} (protected, release-ready), \texttt{develop} (integration), \texttt{feature/*} and \texttt{fix/*}
 (short-lived; PR required with passing CI). Conventions are in \texttt{CONTRIBUTING.md}.
