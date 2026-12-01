@@ -39,6 +39,7 @@ minor; S4 idea/tech debt.
 | BUG-021 | S3 | BUG | OPEN | 0 | Huzaifa (test) / Hiyam (found) | e2e fails with "Cannot reach the Chesstor server" when a local `app/.env` sets `VITE_API_URL`; CI is unaffected |
 | BUG-022 | S2 | BUG | FIXED (awaiting verification) | 0 | Hiyam | Full-screen camera (`object-fit: cover`) cropped the frame; on a real phone calibration got much harder and the coaching sheet covered the arrows. Reverted to `contain` the same day |
 | BUG-023 | S3 | RISK | OPEN | 0 | Hiyam | Responsive layout + safe-area insets (`viewport-fit=cover`, `env(safe-area-inset-*)`) checked only in desktop headless Chrome at phone sizes; not on a real phone or the Capacitor WebView |
+| BUG-024 | S1 | BUG | OPEN (diagnosed; fix deferred to FYP-2, DECISIONS #21) | 0 | Hiyam (fps), Huzaifa (classifier) | Real board + Android app (same Wi-Fi): moves never lock in ("move detected" -> paused -> restore board). Two causes, 3 traces: (1) **0.7-0.9 fps**: the phone's `grabFrame` takes ~1.2 s per 720x1280 frame (server ~40 ms, network ~150 ms), so 8 stable frames never fit in the 6 s transition timeout; (2) **empty squares read as pieces** (h6, e3 ... at 0.8-0.9 confidence from the first frame, also when filmed from above), which alone trigger "move detected" and keep 'no move' vs a real move within margin even at a simulated 7 fps. Details and proposed fixes: `docs/P0-T8_findings.md` |
 
 ## Details (first entries; extend as bugs are worked)
 

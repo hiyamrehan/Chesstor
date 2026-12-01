@@ -31,3 +31,6 @@ frame.png
 debug.png
 CHANGES_FOR_CLAUDE.txt
 /overlay_geometry.png
+
+# opt-in live-session diagnostics (CHESSTOR_TRACE_DIR): local only
+traces/

@@ -53,6 +53,13 @@ lost_frames} is new (not yet typed in `api.ts`, not shown in the UI). Edits froz
 real phone held in the hand; if frames are dropped too often, look at `moving`/`lost_frames` before touching constants; consider a UI hint
 "hold still" when `tracking.moving`; decide what to do after many `lost_frames` (BUG-007 still has no `LOST_BOARD` trigger).
 
+### 1c. First real-board runs, 2026-12-01 (Hiyam + assistant): **moves never lock in** (BUG-024, `docs/P0-T8_findings.md`)
+Android app on a real phone, same Wi-Fi, one board, move d2-d3, three traced runs: no commit. Causes: the phone sends < 1 fps (`grabFrame` ~1.2 s per
+frame) and the classical classifier reads empty squares as pieces from the first frame. The tracker correctly refused to commit (failure case for
+the report). **Decision (DECISIONS #21): not fixed before FYP-1**; demo the simulated feed, labelled. New tooling: `CHESSTOR_TRACE_DIR` trace
+(`src/chesstor/trace.py`, derived data only) + `scripts/trace_report.py`; the app now sends `capture_ms`. **FYP-2 start:** faster capture, then
+change detection against the last confirmed position (Huzaifa), then re-run P0-T8.
+
 ## 2. Measurements
 ### 2a. Measured 2026-11-29 on `main` 53870a6 (sandbox: Linux, Python 3.12.3, Node 22.23.5, **Stockfish NOT installed**)
 - `ruff check .`: all checks passed.
@@ -70,6 +77,11 @@ real phone held in the hand; if frames are dropped too often, look at `moving`/`
 - `app/`: `npm run typecheck` clean; `npm test` **101 passed, 2 skipped** (e2e, no server); `npm run build` ok. This also covers the 1a UI work.
 - Seen: a script that calibrates a `LiveSession` with Stockfish on PATH does not exit (the engine worker thread / process is never closed). Pre-existing,
   not caused by re-tracking; pytest itself exited normally in this run.
+### 2a'''. Measured 2026-12-01 after the BUG-024 tooling (Windows, Python 3.15.2 venv, Stockfish on PATH)
+- `ruff check .` pass; `pytest -v`: **192 passed, 1 xfailed** (124 s) = 189 + 3 in `tests/test_trace.py`. Coverage **not** measured in this run: a
+  `--cov` run the same evening did not finish in 20 min (stopped; pytest + a Stockfish child still alive, CPU mostly idle). Probably the
+  intermittent engine-not-closed hang (see 2a''); not reproduced in the plain run. Re-run with `--cov` before quoting coverage.
+- `app/`: `npm run typecheck` clean; `npm test` 101 passed, 2 skipped; `npm run build` ok (after the `capture_ms` change).
 ### 2b. Measured 2026-11-23 on a clean Windows clone (Python 3.12.10, Node 24.14, Stockfish on PATH), `main` a4bcf9d, before test_robustness.py
 - `ruff` clean; `pytest`: **167 passed, 0 skipped**, coverage **95.08%** (~3.5 min); `npm test` 94 passed + 2 skipped; typecheck and build clean.
 - 175 + 4 skipped = 179 = 167 + 12 (the 12 passing tests added in `tests/test_robustness.py`). So with Stockfish expect **179 passed, 1 xfailed**,

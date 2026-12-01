@@ -1,6 +1,8 @@
 # Known issues, limitations, risks
 ## Limitations (be upfront in the report)
 1. Nothing is validated on a real board/camera/phone. Biggest risk: classical classifier on real boards (glass, similar colours, glare, steep angles).
+   **First real-board runs (2026-12-01, BUG-024): moves are never confirmed.** Empty squares are read as pieces, and the phone sends < 1 frame
+   per second. The tracker correctly refuses to commit. See `docs/P0-T8_findings.md`. Demo the simulated feed (labelled) for FYP-1.
 2. Persistent recognition errors cut B4 to 0.70-0.83 in simulation; false-confirmation target (<= 1/100) not met there.
 3. Board is located by 4 taps (or the detected outline) once; since 2026-11-29 the corners are then **re-tracked every frame**
    (`vision/retrack.py`, BUG-007), checked on synthetic frames only. Frames where the board is not found or the camera moves fast are

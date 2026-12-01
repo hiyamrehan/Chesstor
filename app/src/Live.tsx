@@ -159,7 +159,9 @@ export default function LiveSession({
               await sleep(100);
               continue;
             }
-            s = await api.frame(sid, await grabFrame(v), performance.now() / 1000);
+            const tc = performance.now();
+            const blob = await grabFrame(v);
+            s = await api.frame(sid, blob, tc / 1000, performance.now() - tc);
             await sleep(Math.max(0, 140 - (performance.now() - t0)));
           }
           failures = 0;

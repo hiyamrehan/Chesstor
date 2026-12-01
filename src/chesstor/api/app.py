@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from pathlib import Path
 
 import chess
@@ -94,13 +95,18 @@ def create_app(static_dir: str | None = None) -> FastAPI:
             raise HTTPException(422, str(exc)) from exc
 
     @app.post("/api/sessions/{sid}/frame")
-    async def frame(sid: str, image: UploadFile = File(...), t: float | None = Form(None)) -> dict:
+    async def frame(sid: str, image: UploadFile = File(...), t: float | None = Form(None),
+                    capture_ms: float | None = Form(None)) -> dict:
         s = _get(sid)
         data = await image.read()
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, "frame too large")
         try:
-            return s.process_frame(decode_image(data), t)
+            t0 = time.perf_counter()
+            img = decode_image(data)
+            timing = {"bytes": len(data), "capture_ms": capture_ms,
+                      "decode_ms": round((time.perf_counter() - t0) * 1000, 1)}
+            return s.process_frame(img, t, timing=timing)
         except CalibrationError as exc:
             raise HTTPException(409, str(exc)) from exc
         except ValueError as exc:

@@ -166,10 +166,12 @@ export const api = {
     if (corners) f.append("corners", JSON.stringify(corners));
     return request<DetectResult>(`/api/sessions/${id}/detect`, { method: "POST", body: f });
   },
-  frame: (id: string, frame: Blob, t: number) => {
+  /** captureMs: how long the phone took to grab + JPEG-encode this frame (diagnostics only, BUG-024) */
+  frame: (id: string, frame: Blob, t: number, captureMs?: number) => {
     const f = new FormData();
     f.append("image", frame, "frame.jpg");
     f.append("t", String(t));
+    if (captureMs !== undefined) f.append("capture_ms", captureMs.toFixed(1));
     return request<Snapshot>(`/api/sessions/${id}/frame`, { method: "POST", body: f });
   },
   manual: (id: string, fen?: string) => request<Snapshot>(`/api/sessions/${id}/manual`, json({ fen: fen ?? null })),

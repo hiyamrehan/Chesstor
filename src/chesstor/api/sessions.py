@@ -12,6 +12,7 @@ import numpy as np
 from ..config import TrackerConfig
 from ..observation import ObservationFrame
 from ..simulate import SimConfig, SimFrame, simulate_game
+from ..trace import TraceWriter
 from ..tracker import State, Tracker
 from ..vision.detect import PASS_MARK, diagnose, explain_failure, refine_corners
 from ..vision.frame import occlusion_mask, quality_score
@@ -61,6 +62,7 @@ class LiveSession:
         self.model: OccupancyModel | None = None
         self.H: np.ndarray | None = None
         self.retrack: BoardRetracker | None = None     # follows the board while the camera moves (BUG-007)
+        self.trace: TraceWriter | None = None          # opt-in diagnostics (CHESSTOR_TRACE_DIR), no pixels
         self.san: list[str] = []
         self.last_move: dict | None = None
         self.last_quality = 1.0
@@ -127,6 +129,9 @@ class LiveSession:
                 "tracking": {"ok": True, "moving": False, "lost_frames": 0},
             }
             self.retrack = BoardRetracker(img, c)
+            self.trace = self.trace or TraceWriter.from_env(self.id)
+            if self.trace:
+                self.trace.write({"kind": "calibrate", "color": self.color, **self.board_info})
             if self.tracker.state == State.IDLE:
                 self.tracker.start()
             elif self.tracker.state == State.LOST_BOARD:
@@ -134,7 +139,9 @@ class LiveSession:
             self._request_analysis()
         return self.snapshot()
 
-    def process_frame(self, img: np.ndarray, t: float | None = None) -> dict:
+    def process_frame(self, img: np.ndarray, t: float | None = None, timing: dict | None = None) -> dict:
+        """One camera frame. ``timing`` (bytes, capture/decode ms) only goes into the opt-in trace."""
+        t_start = time.perf_counter()
         with self.lock:
             if self.model is None or self.H is None:
                 raise CalibrationError("not calibrated")
@@ -143,11 +150,20 @@ class LiveSession:
             canon = rectify(img, self.H)
             # a frame taken while the board could not be located, or while the camera moved fast, is missing
             # evidence (quality 0, so the tracker drops it), never a "change" of the position
-            self.last_quality = quality_score(canon) if trusted else 0.0
+            raw_q = quality_score(canon)
+            self.last_quality = raw_q if trusted else 0.0
             vis = occlusion_mask(canon)
             self.last_visible = float(vis.mean())
             frame = ObservationFrame(t, self.model.predict(canon), vis, self.last_quality)
+            n_events = len(self.tracker.events)
             self._feed(frame)
+            if self.trace:
+                ev = [[round(e.t, 3), e.kind, e.detail] for e in self.tracker.events[n_events:]]
+                self.trace.frame(frame, raw_q, {"state": self.tracker.state.value, "events": ev,
+                                                "tracking": (self.board_info or {}).get("tracking"),
+                                                "moves": list(self.san), "wall": round(time.time(), 3),
+                                                "server_ms": round((time.perf_counter() - t_start) * 1000, 1),
+                                                **(timing or {})})
             return self.snapshot()
 
     def _retrack(self, img: np.ndarray) -> bool:
