@@ -8,9 +8,12 @@ Layout (raw data lives outside git, see ``data/.gitignore``)::
 
 ``meta.json`` keys: rec_id, dataset, split (dev|heldout|final), board{name, material}, lighting, angle_deg,
 player_ids, consent_id, start_position (standard|custom), start_fen (custom only), final_fen (recommended),
-moves_file, move_times_file. A recording fails validation if metadata or consent is missing, the move list is
-not legal, the replayed final position disagrees with ``final_fen``, a board appears in both the dev split and
-a held-out/final split, or raw data is tracked by git.
+moves_file, move_times_file. For replay (optional, checked only when present): video_file or frames_dir (not
+both), fps (required for frames_dir) and calibration{time_s, corners}.
+
+A recording fails validation if metadata or consent is missing, the move list is not legal, the replayed
+final position disagrees with ``final_fen``, a board appears in both the dev split and a held-out/final
+split, or raw data is tracked by git.
 """
 from __future__ import annotations
 
@@ -95,6 +98,7 @@ def validate_recording(rec_dir: Path, dataset_dir: str | None = None) -> Recordi
         return rec
     rec.meta = meta
     _check_meta(rec, dataset_dir)
+    _check_source(rec)
     _check_moves(rec)
     return rec
 
@@ -139,6 +143,43 @@ def _check_meta(rec: Recording, dataset_dir: str | None) -> None:
     angle = m.get("angle_deg")
     if isinstance(angle, bool) or not isinstance(angle, (int, float)):
         rec.warnings.append("angle_deg not set (needed for the coverage counts in the dataset card)")
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _check_source(rec: Recording) -> None:
+    """Frame source and calibration keys used by ``chesstor replay`` (docs/REPLAY.md)."""
+    m, err = rec.meta, rec.errors.append
+    video, frames = m.get("video_file"), m.get("frames_dir")
+    if _text(video) and _text(frames):
+        err("give either video_file or frames_dir, not both")
+    elif _text(video) and not (rec.path / video).is_file():
+        err(f"video_file {video!r} not found in the recording folder")
+    elif _text(frames) and not (rec.path / frames).is_dir():
+        err(f"frames_dir {frames!r} not found in the recording folder")
+    fps = m.get("fps")
+    if fps is not None and not (_number(fps) and fps > 0):
+        err(f"fps must be a positive number (got {fps!r})")
+    elif fps is None and _text(frames):
+        err("fps is required when frames_dir is used")
+    cal = m.get("calibration")
+    if cal is None:
+        return
+    if not isinstance(cal, dict):
+        err("calibration must be an object with time_s and/or corners")
+        return
+    t = cal.get("time_s")
+    if t is not None and not (_number(t) and t >= 0):
+        err(f"calibration.time_s must be a number >= 0 (got {t!r})")
+    corners = cal.get("corners")
+    if corners is not None:
+        ok = (isinstance(corners, list) and len(corners) == 4
+              and all(isinstance(c, list) and len(c) == 2 and all(_number(v) and 0 <= v <= 1 for v in c)
+                      for c in corners))
+        if not ok:
+            err("calibration.corners must be four [x, y] pairs normalised to 0..1 (a8, h8, h1, a1)")
 
 
 def _start_board(rec: Recording) -> chess.Board | None:

@@ -8,18 +8,54 @@ video analysis; tutor/analytics; data layer; mobile profiling; acceptance study.
 Per the proposal: Huzaifa (CV pipeline, board reconstruction), Hiyam (state tracking, move inference), Madiha
 (Stockfish, tutoring logic); everyone on integration, testing, evaluation.
 \section{Contribution of Each Team Member}
-\todo{Each member to write 3--5 sentences of what they personally built, with commit hashes/PR links. Must match the repository history; do not fill in generically.}
+\paragraph{Madiha Shazad (23I-0784).} Built the third overlay stage: arrow geometry for straight, knight, castling and
+promotion moves with tests (\texttt{ae8beaf}), the arrow drawing (\texttt{39f7f33}) and the evaluation chip wired into the
+status display (\texttt{2bf13e7}), merged in PR~\#1. In Phase~0 she fixed the evaluation-chip layout (BUG-002), repository
+hygiene and the licence table (\texttt{85a01da}, PR~\#3). She added the dataset validator with tests (\texttt{c0bec9f}, PR~\#4)
+and the dataset card template (\texttt{6eeeb02}, PR~\#5). In Phase~6 she added the deterministic tutor feedback text
+(\texttt{6c30b06}, PR~\#6), the PGN review fixes and timing script (\texttt{3ed130b}, PR~\#7) and the SQLite game store with
+consent (\texttt{ce82759}, PR~\#11). She also prepared the participant consent form and the requirements traceability table.
+Much of this was drafted with the AI assistant and then applied, tested and reviewed by her; see Section~\ref{sec:ai-disclosure}.
+\todo{Madiha: check each hash and sentence against the repository history; add anything not listed (engine work, meetings, supervisor contact).}
+\todo{Hiyam and Huzaifa: add your own paragraph in the same form (3--5 sentences, commit hashes and PR numbers).}
 \section{Repository and Version Control Evidence}
 Branching: \texttt{main} (protected, release-ready), \texttt{develop} (integration), \texttt{feature/*} and \texttt{fix/*}
 (short-lived; PR required with passing CI). Conventions are in \texttt{CONTRIBUTING.md}.
 \todo{Add repository URL, screenshots of branch list, a merged PR with passing checks, and the Actions run page.}
 \section{Milestones and Commit Evidence}
 \todo{Table of tags (e.g.\ v0.1.0 core module) with dates and commit hashes.}
-\section{Tools and Tool-Assisted Development}
-An AI assistant was used to help scaffold the repository, tests, CI configuration and report text. All design
-decisions, tuning choices and results are to be understood and defendable by each member; each member must be
-able to explain and modify the modules they own.
-\todo{Confirm the exact disclosure wording required by the FYP handbook.}
+\section{Tools and Tool-Assisted Development}\label{sec:ai-disclosure}
+\textbf{Disclosure.} The team used an AI assistant (Claude, by Anthropic, in a chat interface and in coding sessions)
+during this project. It was used to draft code, tests, CI configuration, documentation and report text, and to propose
+patches that a member then applied. The assistant did not collect data, did not run anything on a real board, camera
+or phone, and did not decide scope or design choices for the team. Every AI-drafted change was applied by a member, run
+against the test suite on that member's own machine, and merged through a pull request with passing CI and a
+review by another member. Results quoted in this report come from scripts that members ran and can re-run from the
+repository; they are not taken from the assistant's statements.
+
+\textbf{Responsibility.} Each member must be able to explain and modify the modules they own without looking at the
+code, and to show one failure case. Use of the assistant does not reduce that responsibility: a change that its owner
+cannot explain is not accepted.
+
+\begin{longtable}{p{0.14\textwidth}p{0.42\textwidth}p{0.36\textwidth}}
+\toprule Member & What the assistant drafted & What the member did \\ \midrule
+Madiha Shazad &
+First drafts of: the dataset validator (\texttt{dataset.py}) and its tests, the dataset card template, the tutor
+feedback text (\texttt{tutor.py}), the SQLite game store (\texttt{store.py}), the PGN review fixes and timing script
+(\texttt{scripts/time\_review.py}), the requirements traceability table (Chapter~4), the participant consent form draft,
+the licence table and licence note, and the wording of messages to the supervisor. &
+Applied each draft on a branch, ran the tests (and the timing script with Stockfish) on her own machine, opened the
+pull requests, and keeps responsibility for explaining these modules.
+\todo{Madiha: add one or two concrete things you checked, changed or rejected, and any part of your modules you wrote without the assistant.}\\
+Hiyam Rehan &
+\todo{Hiyam: list what the assistant drafted in your modules (state tracking, evaluation, replay, re-tracking, UI changes).} &
+\todo{Hiyam: describe what you checked and changed.}\\
+Huzaifa Mohammed &
+\todo{Huzaifa: list what the assistant drafted in your modules (vision, calibration assist, overlay, hand-off documents).} &
+\todo{Huzaifa: describe what you checked and changed.}\\
+\bottomrule
+\end{longtable}
+\todo{Compare this section with the exact disclosure wording required by the FYP handbook and adjust.}
 \section{External Components and Dependencies}\label{sec:deps}
 \begin{longtable}{p{0.2\textwidth}p{0.3\textwidth}p{0.3\textwidth}}
 \toprule Component & Role & Licence\\ \midrule
@@ -33,8 +69,8 @@ uvicorn & ASGI server & BSD-3-Clause\\
 python-multipart & file upload parsing & Apache-2.0\\
 React, Vite, Tailwind CSS & web app & MIT\\
 Capacitor & Android packaging & MIT\\
-Roboflow Chess Pieces dataset & candidate training data (292 images) & Public Domain as listed on Roboflow Universe\todo{confirm on the exact dataset page used}\\
-Wölflein--Arandjelović dataset & candidate data (synthetic renders) & \todo{paper is CC BY 4.0; confirm the dataset's own licence on its download page}\\
+Roboflow Chess Pieces dataset & candidate training data (292 images, 2894 labels) & Public Domain, as shown in the licence field of the Roboflow Universe pages for this dataset (checked 30 November 2026)\todo{write the exact URL of the copy the team downloads}\\
+Wölflein--Arandjelović dataset (chesscog) & candidate data (synthetic renders) & Paper: CC BY 4.0. Code repository: MIT. The dataset's own licence was not stated on the pages checked (30 November 2026), so it is treated as \emph{unconfirmed} and is not used or redistributed until confirmed\todo{read the licence on the dataset download page and record it here}\\
 PyTorch & training (planned) & BSD-3-Clause\\
 \bottomrule
 \end{longtable}
