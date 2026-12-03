@@ -34,3 +34,4 @@ CHANGES_FOR_CLAUDE.txt
 
 # opt-in live-session diagnostics (CHESSTOR_TRACE_DIR): local only
 traces/
+live_trace*.csv
