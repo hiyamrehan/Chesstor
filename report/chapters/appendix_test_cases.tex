@@ -1,7 +1,96 @@
-\chapter{Detailed Test Cases}
-The authoritative test list is the repository's \texttt{tests/} directory: \texttt{test\_candidates.py} (hypothesis
-generation, castling/en passant/promotion label changes, naive-baseline limits), \texttt{test\_state\_machine.py}
-(transition table, lifecycle, manual correction), \texttt{test\_tracker.py} (UC-03 to UC-14, missed-ply recovery, noisy
-game), \texttt{test\_vision.py} (corner ordering, rectification, drift, occupancy recovery on three perspectives,
-orientation check), \texttt{test\_evaluate\_and\_cli.py} (ablation ordering, determinism, config, CLI, engine).
-\todo{Paste the latest pytest output and the coverage table.}
+\chapter{Detailed Test Cases and Test Evidence}\label{app:tests}
+\section{Measured Run}
+All figures in this appendix were measured on \textbf{5 December 2026} on commit \texttt{3229391} of the repository
+(Linux, Python 3.12.3, Node 22; Stockfish was not installed on that machine, so the 4 tests that need the engine were skipped).
+\begin{itemize}
+\item \texttt{ruff check .}: all checks passed.
+\item \texttt{pytest --cov=chesstor --cov-fail-under=85}: \textbf{192 passed, 4 skipped, 1 xfailed} in 59\,s; total line coverage \textbf{92.20\%} (gate 85\%).
+The xfail is \texttt{test\_underpromotion\_to\_knight\_is\_recognised}, a strict expected failure that documents BUG-008 (under-promotion).
+\item \texttt{npm run typecheck} and \texttt{npm run build} in \texttt{app/}: no errors. \texttt{npm test}: \textbf{101 passed}, 2 skipped (the end-to-end tests, which need a running server; in CI the \texttt{e2e} job starts the real API with Stockfish).
+\item On a Windows machine with Stockfish on the path, the two Python files that contain the engine tests (\texttt{test\_api.py}, \texttt{test\_evaluate\_and\_cli.py}) gave 23 passed, 0 skipped (29 November 2026).
+\end{itemize}
+A full run with Stockfish on the final commit is still to be repeated; the number above is the one measured.
+
+\section{Python Tests by File}
+\begin{longtable}{p{0.3\textwidth}p{0.08\textwidth}p{0.52\textwidth}}
+\toprule File & Tests & What it checks\\ \midrule
+\endhead
+\texttt{test\_tracker.py} & 16 & Use cases UC-03 to UC-14 on simulated streams, missed-ply recovery, noisy game\\
+\texttt{test\_candidates.py} & 7 & Legal hypothesis generation; castling, en passant and promotion label changes; naive-baseline limits\\
+\texttt{test\_state\_machine.py} & 7 & Transition table, lifecycle, manual correction\\
+\texttt{test\_vision.py} & 8 & Corner ordering, rectification, drift, occupancy on three perspectives, orientation check\\
+\texttt{test\_detect.py} & 16 & Calibration assist: board detection, tap refinement, error breakdown\\
+\texttt{test\_retrack.py} & 10 & Per-frame board re-tracking and the square-mapping invariant\\
+\texttt{test\_api.py} & 15 & API routes, camera pipeline on synthetic phone views, black-side board\\
+\texttt{test\_evaluate\_and\_cli.py} & 8 & Ablation ordering, determinism, configuration, command line, engine\\
+\texttt{test\_robustness.py} & 13 & Robustness scenarios (one strict xfail for under-promotion)\\
+\texttt{test\_replay.py} & 13 & Replay of recorded games through the live pipeline\\
+\texttt{test\_dataset.py} & 25 & Recording validator: metadata, consent id, move legality, board splits\\
+\texttt{test\_store.py} & 12 & SQLite store: consent, delete, schema\\
+\texttt{test\_tutor.py} & 33 & Templated feedback text from engine numbers\\
+\texttt{test\_trace.py} & 3 & Opt-in trace files hold derived numbers only\\
+\texttt{test\_overlay\_geometry.py} & 11 & Overlay projection against an OpenCV reference\\
+\midrule
+\textbf{Total collected} & \textbf{197} & 192 passed, 4 skipped, 1 expected failure\\
+\bottomrule
+\end{longtable}
+
+\section{Frontend Tests by File}
+\begin{longtable}{p{0.4\textwidth}p{0.08\textwidth}p{0.42\textwidth}}
+\toprule File & Tests & What it checks\\ \midrule
+\endhead
+\texttt{overlay/model.test.ts} & 33 & Overlay state logic and gating\\
+\texttt{overlay/projection.test.ts} & 19 & Board-to-screen projection, corner order\\
+\texttt{lib.test.ts} & 12 & Shared helpers\\
+\texttt{overlay/arrowGeometry.test.ts} & 10 & Arrow shapes: straight, knight, castling, promotion\\
+\texttt{overlay/Stage2.test.tsx} & 8 & Highlights and status badge\\
+\texttt{overlay/Arrows.test.tsx} & 7 & Arrow rendering\\
+\texttt{overlay/Overlay.test.tsx} & 5 & Overlay layout\\
+\texttt{overlay/EvalChip.test.tsx} & 4 & Evaluation chip and its gate\\
+\texttt{Live.test.tsx} & 3 & Live screen\\
+\texttt{e2e.test.tsx} & 2 (skipped locally) & Guest login, live tracking on the simulated feed, PGN review against the real API\\
+\midrule
+\textbf{Passed} & \textbf{101} & plus 2 end-to-end tests skipped without a server\\
+\bottomrule
+\end{longtable}
+
+\section{Coverage by Module}
+\begin{longtable}{p{0.4\textwidth}p{0.12\textwidth}p{0.12\textwidth}p{0.12\textwidth}}
+\caption{Line coverage, 5 December 2026, without Stockfish. \texttt{engine.py} and \texttt{engine\_service.py} are low only because the engine is absent on that machine.}\\
+\toprule Module & Statements & Missed & Cover\\ \midrule
+\endfirsthead
+\toprule Module & Statements & Missed & Cover\\ \midrule
+\endhead
+\texttt{\_\_init\_\_.py} & 1 & 0 & 100\%\\
+\texttt{api/analysis.py} & 71 & 51 & 28\%\\
+\texttt{api/app.py} & 130 & 10 & 92\%\\
+\texttt{api/engine\_service.py} & 52 & 14 & 73\%\\
+\texttt{api/sessions.py} & 192 & 9 & 95\%\\
+\texttt{candidates.py} & 85 & 1 & 99\%\\
+\texttt{cli.py} & 88 & 9 & 90\%\\
+\texttt{config.py} & 34 & 1 & 97\%\\
+\texttt{dataset.py} & 300 & 2 & 99\%\\
+\texttt{engine.py} & 52 & 25 & 52\%\\
+\texttt{evaluate.py} & 124 & 17 & 86\%\\
+\texttt{observation.py} & 41 & 0 & 100\%\\
+\texttt{replay.py} & 304 & 31 & 90\%\\
+\texttt{simulate.py} & 134 & 5 & 96\%\\
+\texttt{store.py} & 82 & 1 & 99\%\\
+\texttt{trace.py} & 32 & 3 & 91\%\\
+\texttt{tracker.py} & 191 & 5 & 97\%\\
+\texttt{tutor.py} & 89 & 0 & 100\%\\
+\texttt{vision/detect.py} & 264 & 8 & 97\%\\
+\texttt{vision/frame.py} & 31 & 0 & 100\%\\
+\texttt{vision/geometry.py} & 36 & 0 & 100\%\\
+\texttt{vision/occupancy.py} & 63 & 0 & 100\%\\
+\texttt{vision/retrack.py} & 91 & 5 & 95\%\\
+\texttt{vision/synth.py} & 38 & 0 & 100\%\\
+\midrule
+\textbf{Total} & \textbf{2525} & \textbf{197} & \textbf{92.20\%}\\
+\bottomrule
+\end{longtable}
+
+\section{Expected versus Actual (summary)}
+The scenario table in Section~\ref{sec:results} lists input, expected result and outcome; each row is one automated test above and passed in the measured run.
+Two results are not ``pass'': the under-promotion test is a strict expected failure (BUG-008), and the real-board run did not confirm a move (BUG-024, Section~\ref{sec:realfail}).
+Bugs found by testing and their fixes are listed in Section~\ref{sec:results} (defect table) and in the repository's bug register \texttt{docs/BUGS.md}.

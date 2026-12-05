@@ -1,0 +1,1051 @@
+From 83340c403abade83487e2c14ed98c351b8e56d7c Mon Sep 17 00:00:00 2001
+From: assistant <a@example.com>
+Date: Sat, 5 Dec 2026 09:30:49 +0000
+Subject: [PATCH] Report v2.0 (FYP-1 final): verified references, navigable
+ contents, Iteration 2 chapters, weekly plan, Form 10 and Form 13, measured
+ test evidence, real-board failure case
+
+---
+ report/chapters/appendix_action_register.tex  |  40 +++++-
+ report/chapters/appendix_form13.tex           |  41 ++++++
+ report/chapters/appendix_test_cases.tex       | 103 +++++++++++++-
+ report/chapters/chapter10_fyp2_plan.tex       |   2 +-
+ report/chapters/chapter2_research.tex         |  61 +++++---
+ report/chapters/chapter3_iteration_plan.tex   | 132 ++++++++++++++----
+ report/chapters/chapter6_iteration1.tex       |  62 --------
+ report/chapters/chapter6_iteration2.tex       | 100 +++++++++++++
+ report/chapters/chapter8_testing.tex          | 102 ++++++++++----
+ .../chapter9_development_evidence.tex         |   2 +-
+ report/fast-nuces-bs.cls                      |  13 +-
+ report/main.tex                               |  17 ++-
+ report/references/references.bib              |  53 ++++---
+ scripts/fps_threshold_check.py                |  43 ++++++
+ 14 files changed, 593 insertions(+), 178 deletions(-)
+ create mode 100644 report/chapters/appendix_form13.tex
+ delete mode 100644 report/chapters/chapter6_iteration1.tex
+ create mode 100644 report/chapters/chapter6_iteration2.tex
+ create mode 100644 scripts/fps_threshold_check.py
+
+diff --git a/report/chapters/appendix_action_register.tex b/report/chapters/appendix_action_register.tex
+index b425b41..3c87294 100644
+--- a/report/chapters/appendix_action_register.tex
++++ b/report/chapters/appendix_action_register.tex
+@@ -1,2 +1,38 @@
+-\chapter{Proposal Action Register}
+-The register is given in Section~3.2. \todo{Attach the committee e-mail of 5 October 2026 and evidence per action.}
++\chapter{Panel Action Register (Form 10)}\label{app:form10}
++Carried record of panel and supervisor feedback, updated before this evaluation. Sources: the proposal re-defense result e-mail
++of 5 October 2026 (3:58 PM, ``Approved with Minor Modifications'') and the FYP-1 mid-evaluation feedback e-mail of 4 November 2026
++(12:24 PM). The ``Panel status'' column is for the panel.
++
++\begin{landscape}
++\footnotesize
++\begin{longtable}{p{0.9cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}p{1.6cm}p{1.7cm}p{1.2cm}p{7.4cm}p{1.8cm}}
++\toprule
++ID & Raised at & Required action / criticism & Owner(s) & Due by & Status & Evidence link / note & Panel status\\
++\midrule
++\endfirsthead
++\toprule
++ID & Raised at & Required action / criticism & Owner(s) & Due by & Status & Evidence link / note & Panel status\\
++\midrule
++\endhead
++A1 & Proposal re-defense, 5 Oct 2026 & Complete all promised components. & All & FYP-2 final & Partly & FYP-1 scope is implemented on simulated data and a demo game; video analysis, history/analytics screens, the learned recogniser with automatic board detection, and real-data testing are FYP-2 items. The supervisor accepted this split in the group chat (30 Nov--1 Dec 2026). Traceability: Sec.~\ref{sec:traceability}; plan: Ch.~\ref{ch:fyp2plan}. & \\
++A2 & Proposal re-defense, 5 Oct 2026 & Clarify the database and schema. & Madiha & FYP-1 final & Done & SQLite, one local file per device, with consent and delete (decision \#18). ERD in Fig.~\ref{fig:erd}; code \texttt{store.py}; tests \texttt{test\_store.py}. & \\
++A3 & Proposal re-defense, 5 Oct 2026 & Justify login, or provide a guest mode. & All & FYP-1 final & Done & Guest mode is the default and needs no sign-up; accounts are optional and planned for FYP-2 (Sec.~\ref{sec:data}). & \\
++A4 & Proposal re-defense, 5 Oct 2026 & State the research gap, the plan and the limitations. & All & FYP-1 final & Done & Gap and precedents: Ch.~2 (sources re-verified 5 Dec 2026); limitations: Sec.~\ref{sec:limits}; remaining plan: Ch.~\ref{ch:fyp2plan}. & \\
++A5 & Proposal re-defense, 5 Oct 2026 & Specify external tools and document all claims. & Madiha & FYP-1 final & Done & Tool and AI disclosure (Sec.~\ref{sec:ai-disclosure}, Form~13 in Appendix~\ref{app:form13}); dependencies and licences (Sec.~\ref{sec:deps}); claims we could not verify were removed (Ch.~2). & \\
++A6 & Proposal re-defense, 5 Oct 2026 & Work across camera angles, lighting, board types and piece materials. & Huzaifa & FYP-2 mid & Partly & Not yet demonstrated. Real-data collection (datasets D1--D4) is an FYP-2 item agreed with the supervisor. The first real-phone runs failed to confirm moves (BUG-024): Sec.~\ref{sec:realfail}. & \\
++A7 & Proposal re-defense, 5 Oct 2026 & Handle occlusion using temporal data. & Hiyam & FYP-1 final & Partly & Occlusion is treated as missing evidence and confirmed over a time window; tested on simulated hands only. Real hands are untested (BUG-016). & \\
++A8 & Proposal re-defense, 5 Oct 2026 & Keep latency minimal. & Huzaifa & FYP-2 mid & Partly & Confirmation latency is measured on simulated streams (Sec.~\ref{sec:results}). On a real phone frames reached the server at about 0.8 fps because capture on the phone took about 1.2 s per frame (Sec.~\ref{sec:realfail}); the fix is planned for FYP-2. & \\
++A9 & FYP-1 mid evaluation, 4 Nov 2026 (presentation) & Create a proper iteration plan through the end of the semester and follow it on a weekly basis. & All & FYP-1 final & Partly & Weekly plan versus actual, with the weeks that slipped marked: Sec.~\ref{sec:weekly}, Table~\ref{tab:weekly}; plan documents in \texttt{docs/phases/} and \texttt{docs/WORK\_DIVISION.md}. & \\
++A10 & FYP-1 mid evaluation, 4 Nov 2026 (report) & Make the list of details in the report navigable. & All & FYP-1 final & Done & One contents list placed after the front matter, followed by the lists of figures and tables; every entry is a link, the PDF has bookmarks, and the front matter is listed. & \\
++A11 & FYP-1 mid evaluation, 4 Nov 2026 (report) & Correct the reference formatting. & All & FYP-1 final & Done & All references now have complete bibliographic details in one author--year style; unfinished entries and two unverifiable sources were removed (Ch.~2). & \\
++\bottomrule
++\end{longtable}
++\normalsize
++\end{landscape}
++
++\noindent\textbf{Comments as received.} \emph{Proposal re-defense (5 Oct 2026):} all promised components must be completed; clarify the database
++and schema; explain why sign-up/login is required or provide a guest mode; identify the research gap, state the plan and define the limitations;
++specify the external tools and document all claims; the system should operate across camera angles, lighting conditions, board types and piece
++materials; occlusion should be handled using temporal data; latency should be minimal.
++\emph{FYP-1 mid evaluation (4 Nov 2026):} presentation --- create a proper iteration plan through the end of the semester and follow it on a weekly basis;
++report --- make the list of details in the report navigable, and correct the reference formatting.
+diff --git a/report/chapters/appendix_form13.tex b/report/chapters/appendix_form13.tex
+new file mode 100644
+index 0000000..4c799e9
+--- /dev/null
++++ b/report/chapters/appendix_form13.tex
+@@ -0,0 +1,41 @@
++\chapter{External Tool / API / GenAI Disclosure Sheet (Form 13)}\label{app:form13}
++Updated 5 December 2026 for the FYP-1 final evaluation. This sheet records the contribution boundary: what each external tool did and what the students added.
++Categories as defined in the handbook: \emph{Support} (convenience, no effect on the core idea), \emph{Core-assist} (does part of a core task under student direction),
++\emph{Core-replacement} (does the core task itself). The team classes no tool as core-replacement. The category and student-contribution entries were checked by the three members before signing.
++Section~\ref{sec:ai-disclosure} gives the per-member detail and Section~\ref{sec:deps} the licences.
++
++\begin{landscape}
++\footnotesize
++\begin{longtable}{p{2.8cm}p{3.6cm}p{1.8cm}p{6.6cm}p{6.6cm}}
++\toprule
++Tool / API / model / template & Used in which part? & Category & Student contribution beyond the tool & Validation / risk control\\
++\midrule
++\endfirsthead
++\toprule
++Tool / API / model / template & Used in which part? & Category & Student contribution beyond the tool & Validation / risk control\\
++\midrule
++\endhead
++Claude (Anthropic), chat and coding sessions & First drafts of code, tests, CI configuration, scripts, documentation and report text; proposed patches & Core-assist & The members set the scope and design choices, applied each draft on a branch, ran the tests on their own machines, ran the real-phone and real-board sessions, decided what to defer, and explain and modify their own modules. The assistant collected no data and ran nothing on a real board, camera or phone. & Every change goes through a pull request with passing CI and a review by another member; numbers quoted in the report come from scripts the members ran and can re-run; claims that could not be verified were removed (Chapter~2); a change an owner cannot explain is not accepted.\\
++Figma Make (proof-of-concept UI) & First app shell (the \texttt{.figma/make} folder and \texttt{app/AGENTS.md} in the repository come from it) & Support & Wired the shell to the real API; built the live screen, review, overlay, calibration feedback and phone layout; replaced placeholder data. & Frontend unit tests, end-to-end test against the real API, review of the generated code before use.\\
++Stockfish (UCI engine) & Position analysis after a confirmed move; PGN review & Core-assist (downstream; not claimed as a contribution) & Wrapper (\texttt{engine.py}); analysis is requested only for confirmed states; templated tutor text built from the engine's numbers; no language model decides chess truth. & Engine tests; GPL-3.0 obligations noted (Section~\ref{sec:deps}); the engine is not redistributed in the repository.\\
++python-chess & Legal moves and rules for the hypothesis generator; UCI plumbing & Core-assist & Candidate generation up to two plies, scoring, margin rule, confirmation policy, state machine. & UC-03 to UC-14 tests; GPL-3.0-or-later noted.\\
++OpenCV, NumPy & Geometry, rectification, calibration assist (pattern search, refinement), re-tracking (feature tracking and homography) & Support & Board detection and refinement logic, the grid-alignment search, the re-tracker built from optical flow with a forward--backward check, the occupancy classifier and occlusion mask. & Synthetic-image tests only; \emph{unmeasured on real boards} (BUG-015); first real-board run documented as a failure case (Section~\ref{sec:realfail}).\\
++FastAPI, uvicorn, React, Vite, Tailwind CSS, Capacitor, SQLite, Vitest, pytest, ruff & Service, web and Android app, local store, test and lint tooling & Support & Application code, schema, consent and delete logic, tests. & Tests and CI; consent-first store with no raw frames.\\
++GitHub and GitHub Actions & Version control, CI/CD & Support & Workflow files, regression gate with frozen seeds, coverage gate. & Protected \texttt{main}, review rule, CI must pass.\\
++FAST-NUCES LaTeX template & Report layout & Support & Content of all chapters; contents and lists placed after the front matter. & Compiled and checked before submission.\\
++Roboflow Chess Pieces dataset; W\"olflein--Arandjelovi\'c dataset & Candidate training data for FYP-2 & Not used yet & None yet. & Licences recorded; the second dataset's licence is unconfirmed, so it is not used or redistributed until confirmed (Section~\ref{sec:deps}).\\
++\bottomrule
++\end{longtable}
++\normalsize
++\end{landscape}
++
++\noindent\textbf{Student declaration.} We confirm that the above disclosure is accurate to the best of our knowledge. Hiding core tool, API or GenAI use may lead to mark deduction, re-defense, re-scoping or academic integrity action.
++
++\medskip
++\begin{tabular}{p{0.38\textwidth}p{0.30\textwidth}p{0.18\textwidth}}
++\toprule Member & Signature & Date\\ \midrule
++Member 1: Hiyam Rehan (23I-0039) & & \\[1.2em]
++Member 2: Huzaifa Mohammed (23I-0608) & & \\[1.2em]
++Member 3: Madiha Shazad (23I-0784) & & \\[0.4em]
++\bottomrule
++\end{tabular}
+diff --git a/report/chapters/appendix_test_cases.tex b/report/chapters/appendix_test_cases.tex
+index 543de27..3ae341a 100644
+--- a/report/chapters/appendix_test_cases.tex
++++ b/report/chapters/appendix_test_cases.tex
+@@ -1,7 +1,96 @@
+-\chapter{Detailed Test Cases}
+-The authoritative test list is the repository's \texttt{tests/} directory: \texttt{test\_candidates.py} (hypothesis
+-generation, castling/en passant/promotion label changes, naive-baseline limits), \texttt{test\_state\_machine.py}
+-(transition table, lifecycle, manual correction), \texttt{test\_tracker.py} (UC-03 to UC-14, missed-ply recovery, noisy
+-game), \texttt{test\_vision.py} (corner ordering, rectification, drift, occupancy recovery on three perspectives,
+-orientation check), \texttt{test\_evaluate\_and\_cli.py} (ablation ordering, determinism, config, CLI, engine).
+-\todo{Paste the latest pytest output and the coverage table.}
++\chapter{Detailed Test Cases and Test Evidence}\label{app:tests}
++\section{Measured Run}
++All figures in this appendix were measured on \textbf{5 December 2026} on commit \texttt{3229391} of the repository
++(Linux, Python 3.12.3, Node 22; Stockfish was not installed on that machine, so the 4 tests that need the engine were skipped).
++\begin{itemize}
++\item \texttt{ruff check .}: all checks passed.
++\item \texttt{pytest --cov=chesstor --cov-fail-under=85}: \textbf{192 passed, 4 skipped, 1 xfailed} in 59\,s; total line coverage \textbf{92.20\%} (gate 85\%).
++The xfail is \texttt{test\_underpromotion\_to\_knight\_is\_recognised}, a strict expected failure that documents BUG-008 (under-promotion).
++\item \texttt{npm run typecheck} and \texttt{npm run build} in \texttt{app/}: no errors. \texttt{npm test}: \textbf{101 passed}, 2 skipped (the end-to-end tests, which need a running server; in CI the \texttt{e2e} job starts the real API with Stockfish).
++\item On a Windows machine with Stockfish on the path, the two Python files that contain the engine tests (\texttt{test\_api.py}, \texttt{test\_evaluate\_and\_cli.py}) gave 23 passed, 0 skipped (29 November 2026).
++\end{itemize}
++A full run with Stockfish on the final commit is still to be repeated; the number above is the one measured.
++
++\section{Python Tests by File}
++\begin{longtable}{p{0.3\textwidth}p{0.08\textwidth}p{0.52\textwidth}}
++\toprule File & Tests & What it checks\\ \midrule
++\endhead
++\texttt{test\_tracker.py} & 16 & Use cases UC-03 to UC-14 on simulated streams, missed-ply recovery, noisy game\\
++\texttt{test\_candidates.py} & 7 & Legal hypothesis generation; castling, en passant and promotion label changes; naive-baseline limits\\
++\texttt{test\_state\_machine.py} & 7 & Transition table, lifecycle, manual correction\\
++\texttt{test\_vision.py} & 8 & Corner ordering, rectification, drift, occupancy on three perspectives, orientation check\\
++\texttt{test\_detect.py} & 16 & Calibration assist: board detection, tap refinement, error breakdown\\
++\texttt{test\_retrack.py} & 10 & Per-frame board re-tracking and the square-mapping invariant\\
++\texttt{test\_api.py} & 15 & API routes, camera pipeline on synthetic phone views, black-side board\\
++\texttt{test\_evaluate\_and\_cli.py} & 8 & Ablation ordering, determinism, configuration, command line, engine\\
++\texttt{test\_robustness.py} & 13 & Robustness scenarios (one strict xfail for under-promotion)\\
++\texttt{test\_replay.py} & 13 & Replay of recorded games through the live pipeline\\
++\texttt{test\_dataset.py} & 25 & Recording validator: metadata, consent id, move legality, board splits\\
++\texttt{test\_store.py} & 12 & SQLite store: consent, delete, schema\\
++\texttt{test\_tutor.py} & 33 & Templated feedback text from engine numbers\\
++\texttt{test\_trace.py} & 3 & Opt-in trace files hold derived numbers only\\
++\texttt{test\_overlay\_geometry.py} & 11 & Overlay projection against an OpenCV reference\\
++\midrule
++\textbf{Total collected} & \textbf{197} & 192 passed, 4 skipped, 1 expected failure\\
++\bottomrule
++\end{longtable}
++
++\section{Frontend Tests by File}
++\begin{longtable}{p{0.4\textwidth}p{0.08\textwidth}p{0.42\textwidth}}
++\toprule File & Tests & What it checks\\ \midrule
++\endhead
++\texttt{overlay/model.test.ts} & 33 & Overlay state logic and gating\\
++\texttt{overlay/projection.test.ts} & 19 & Board-to-screen projection, corner order\\
++\texttt{lib.test.ts} & 12 & Shared helpers\\
++\texttt{overlay/arrowGeometry.test.ts} & 10 & Arrow shapes: straight, knight, castling, promotion\\
++\texttt{overlay/Stage2.test.tsx} & 8 & Highlights and status badge\\
++\texttt{overlay/Arrows.test.tsx} & 7 & Arrow rendering\\
++\texttt{overlay/Overlay.test.tsx} & 5 & Overlay layout\\
++\texttt{overlay/EvalChip.test.tsx} & 4 & Evaluation chip and its gate\\
++\texttt{Live.test.tsx} & 3 & Live screen\\
++\texttt{e2e.test.tsx} & 2 (skipped locally) & Guest login, live tracking on the simulated feed, PGN review against the real API\\
++\midrule
++\textbf{Passed} & \textbf{101} & plus 2 end-to-end tests skipped without a server\\
++\bottomrule
++\end{longtable}
++
++\section{Coverage by Module}
++\begin{longtable}{p{0.4\textwidth}p{0.12\textwidth}p{0.12\textwidth}p{0.12\textwidth}}
++\caption{Line coverage, 5 December 2026, without Stockfish. \texttt{engine.py} and \texttt{engine\_service.py} are low only because the engine is absent on that machine.}\\
++\toprule Module & Statements & Missed & Cover\\ \midrule
++\endfirsthead
++\toprule Module & Statements & Missed & Cover\\ \midrule
++\endhead
++\texttt{\_\_init\_\_.py} & 1 & 0 & 100\%\\
++\texttt{api/analysis.py} & 71 & 51 & 28\%\\
++\texttt{api/app.py} & 130 & 10 & 92\%\\
++\texttt{api/engine\_service.py} & 52 & 14 & 73\%\\
++\texttt{api/sessions.py} & 192 & 9 & 95\%\\
++\texttt{candidates.py} & 85 & 1 & 99\%\\
++\texttt{cli.py} & 88 & 9 & 90\%\\
++\texttt{config.py} & 34 & 1 & 97\%\\
++\texttt{dataset.py} & 300 & 2 & 99\%\\
++\texttt{engine.py} & 52 & 25 & 52\%\\
++\texttt{evaluate.py} & 124 & 17 & 86\%\\
++\texttt{observation.py} & 41 & 0 & 100\%\\
++\texttt{replay.py} & 304 & 31 & 90\%\\
++\texttt{simulate.py} & 134 & 5 & 96\%\\
++\texttt{store.py} & 82 & 1 & 99\%\\
++\texttt{trace.py} & 32 & 3 & 91\%\\
++\texttt{tracker.py} & 191 & 5 & 97\%\\
++\texttt{tutor.py} & 89 & 0 & 100\%\\
++\texttt{vision/detect.py} & 264 & 8 & 97\%\\
++\texttt{vision/frame.py} & 31 & 0 & 100\%\\
++\texttt{vision/geometry.py} & 36 & 0 & 100\%\\
++\texttt{vision/occupancy.py} & 63 & 0 & 100\%\\
++\texttt{vision/retrack.py} & 91 & 5 & 95\%\\
++\texttt{vision/synth.py} & 38 & 0 & 100\%\\
++\midrule
++\textbf{Total} & \textbf{2525} & \textbf{197} & \textbf{92.20\%}\\
++\bottomrule
++\end{longtable}
++
++\section{Expected versus Actual (summary)}
++The scenario table in Section~\ref{sec:results} lists input, expected result and outcome; each row is one automated test above and passed in the measured run.
++Two results are not ``pass'': the under-promotion test is a strict expected failure (BUG-008), and the real-board run did not confirm a move (BUG-024, Section~\ref{sec:realfail}).
++Bugs found by testing and their fixes are listed in Section~\ref{sec:results} (defect table) and in the repository's bug register \texttt{docs/BUGS.md}.
+diff --git a/report/chapters/chapter10_fyp2_plan.tex b/report/chapters/chapter10_fyp2_plan.tex
+index 21efab0..4cd413f 100644
+--- a/report/chapters/chapter10_fyp2_plan.tex
++++ b/report/chapters/chapter10_fyp2_plan.tex
+@@ -1,4 +1,4 @@
+-\chapter{Remaining FYP Plan}
++\chapter{Remaining FYP Plan}\label{ch:fyp2plan}
+ \section{Remaining Scope}
+ Everything promised in the proposal that is not yet built (Chapter~8), plus real-data evaluation.
+ \section{Remaining Modules and Features}
+diff --git a/report/chapters/chapter2_research.tex b/report/chapters/chapter2_research.tex
+index bee8d16..5871dce 100644
+--- a/report/chapters/chapter2_research.tex
++++ b/report/chapters/chapter2_research.tex
+@@ -4,43 +4,70 @@ We reviewed (i) peer-reviewed work on physical chess state reconstruction, (ii)
+ (iii) consumer products. For each we recorded the input (single image vs.\ stream), whether temporal or rule
+ information is used, the reported accuracy/latency, and its evaluation conditions. The review is ongoing; the novelty
+ statement in this chapter will be re-validated before FYP-2.
+-\todo{Add search log: databases/queries used, date, inclusion criteria.}
++
++\textbf{Search and verification log.} Candidate works came from the team's reading notes and were located again by web
++search (arXiv, publisher and project pages) using the title or the keywords ``chess'', ``board recognition'', ``piece
++recognition'', ``move recognition'' and ``augmented reality''. \emph{Inclusion criteria:} a system or dataset that recovers
++a physical chess position or move from camera images, with a primary source we could open. \emph{Verification:} every
++figure quoted below was checked against the paper's abstract or publisher page on 5 December 2026; full texts were not
++read, so cells in Table~\ref{tab:compare} that the abstract does not settle say ``not stated'' rather than ``no''. Two items
++from our early notes (a work by ``Wolarz'' and a project called ``Nayan'') could not be found in any primary source, so
++they were \emph{removed} instead of being cited from memory.
+ 
+ \section{Existing Solutions / Products}
+ \begin{description}
+-\item[Wölflein and Arandjelović] Board-state reconstruction from a single image with a RANSAC-based board
+-localiser and two CNNs, plus a large public dataset (roughly 1{,}450 participants and 2.5M frames in our notes). The
+-paper reports high per-square accuracy and low error on an unseen chess set \cite{wolflein2021}.
+-\todo{Verify exact figures and cite the dataset licence from the paper before submission.}
+-\item[Czyżewski et al.] Classical CV plus ML that iteratively processes the image; reported as lighting-resilient with high lattice-point and piece detection rates \cite{czyzewski2020}. \todo{verify numbers.}
+-\item[ARChessAnalyzer] A physical-board-to-analysis pipeline with CNN piece segmentation and augmented-reality output; our notes record about 93\% accuracy and a latency of several seconds from live capture to AR \cite{archess}. \todo{verify.}
+-\item[Wolarz] Automated chess move recognition \cite{wolarz}. \todo{summarise method and results.}
+-\item[Nayan] A tile-based recogniser operating on a live feed \cite{nayan}. \todo{summarise.}
++\item[Wölflein and Arandjelović] Chess recognition in three steps: board localisation (RANSAC-based), occupancy
++classification and piece classification with CNNs, trained on a new dataset of rendered chess positions; code, dataset and
++models are released \citep{wolflein2021}. The authors also point out that approaches which infer each move from the
++previous predicted state cannot recover once one move was predicted wrongly --- the state-integrity problem that this
++project targets. We quote no accuracy figures from this paper.
++\item[Czyżewski et al.] Classical image processing plus machine learning in three iterated sub-steps (straight lines,
++lattice points, board positioning) followed by piece recognition. The abstract reports over 99.5\% accuracy for lattice
++points, 95\% for positioning the board in an image and almost 95\% for piece recognition, and describes the method as
++resistant to lighting conditions and capture angle \citep{czyzewski2020}. It works on single images.
++\item[ARChessAnalyzer] A pipeline from live image capture of a physical game, through board segmentation (traditional
++vision) and piece recognition (a fine-tuned AlexNet CNN), to engine analysis and an augmented-reality overlay in a
++handheld app. The abstract reports 93.45\% accuracy for the whole position-prediction pipeline and 3--4.5\,s from live
++capture to the AR overlay, and shows it is faster than manual entry into an engine \citep{archess}.
++\item[Masouris and van Gemert] End-to-end chess recognition from a single image, with a new real-world dataset of 10{,}800
++images (ChessReD). The authors note that sequential pipelines assume the previously inferred state is correct, so one
++wrong move prediction makes all later states wrong; on their benchmark the reported board-recognition accuracy is 15.26\%,
++which shows how hard real-world recognition still is \citep{masouris2023}.
++\item[Petkov] An undergraduate project that tracks and annotates a game and builds its core on a logical, model-based
++mechanism that uses the rules of chess to disambiguate moves, assuming that every observed move is legal
++\citep{petkov2013}. Rule-based move reasoning is therefore \emph{not} new; this project does not claim it.
+ \item[Consumer tools] Manual calculators (e.g.\ Chess Sigma Next Move) require the user to enter the position; post-game recorders (e.g.\ Chessgaze) digitise after play; smart boards provide live capture but cost $\$500+$.
+ \end{description}
+ 
+ \section{Comparison of Existing Solutions}
+ \begin{longtable}{p{0.2\textwidth}p{0.13\textwidth}p{0.13\textwidth}p{0.14\textwidth}p{0.13\textwidth}p{0.15\textwidth}}
++\caption{Comparison of related work. ``Not stated'' means the abstract or publisher page does not settle the cell; it is not a ``no''. Sources checked 5 December 2026.}\label{tab:compare}\\
++\toprule
++Solution & Live stream & Temporal reasoning & Legal-move constraints & Occlusion study & Needs special hardware\\
++\midrule
++\endfirsthead
+ \toprule
+ Solution & Live stream & Temporal reasoning & Legal-move constraints & Occlusion study & Needs special hardware\\
+ \midrule
+-Wölflein \& Arandjelović & No (image) & No & No\todo{verify} & Limited & No\\
+-Czyżewski et al. & No (image) & No & No\todo{verify} & Lighting only & No\\
+-ARChessAnalyzer & Yes (slow) & \todo{verify} & \todo{verify} & \todo{verify} & No\\
+-Nayan & Yes & \todo{verify} & Yes (legal inference) & \todo{verify} & No\\
++\endhead
++Wölflein \& Arandjelović & No (single image) & No (single image) & Not stated & Not stated & No\\
++Czyżewski et al. & No (single image) & No (single image) & Not stated & Not stated (lighting and angle) & No\\
++ARChessAnalyzer & Yes (3--4.5\,s) & Not stated & Not stated & Not stated & No\\
++Masouris \& van Gemert & No (single image) & No (single image) & Not stated & Not stated & No\\
++Petkov (2013) & Not stated & Not stated & Yes (rules disambiguate moves) & Not stated & Not stated\\
+ Calculators / recorders & No & No & Partly & n/a & No\\
+ Smart boards & Yes & n/a & n/a & n/a & Yes ($\$500+$)\\
+-Chesstor (this work) & Yes & Yes & Yes & Evaluated (planned) & No\\
++Chesstor (this work) & Yes & Yes & Yes & Simulated only so far; real boards in FYP-2 & No\\
+ \bottomrule
+ \end{longtable}
+-Cells marked TODO are claims we have not yet verified against the primary sources; they must be completed
+-(the committee requires every claim to be specified and documented).
+ 
+ \section{Limitations and Gaps}
+ Prior systems are mostly evaluated as \emph{recognition} pipelines on per-image accuracy. What is under-studied, in
+ the sources we reviewed, is the \emph{state-integrity} problem in a live game: how often does a wrong or transient
+ observation corrupt the tracked game, how well can temporal and rule information prevent that, how quickly does
+-the system recover, and what does confirmation cost in latency. Existing live demos also tend to assume controlled
++the system recover, and what does confirmation cost in latency. Rule-based move reasoning has precedent \citep{petkov2013}, so the gap is not ``use the rules of chess'' but the
++\emph{combination} of temporal confirmation, a decision margin, occlusion treated as missing evidence, and a measured
++failure analysis. Existing live demos also tend to assume controlled
+ conditions, whereas the committee asks for robustness across angles, lighting, boards and piece materials.
+ 
+ \section{Proposed Solution}
+diff --git a/report/chapters/chapter3_iteration_plan.tex b/report/chapters/chapter3_iteration_plan.tex
+index 0da580e..032d744 100644
+--- a/report/chapters/chapter3_iteration_plan.tex
++++ b/report/chapters/chapter3_iteration_plan.tex
+@@ -1,25 +1,42 @@
+ \chapter{Proposal Feedback and Iteration Plan}
+-\section{Proposal Feedback Summary}
+-The FYP committee approved the proposal (project F26-064) with minor modifications. In summary: all promised
++\section{Proposal Feedback Summary}\label{sec:actions}
++The FYP committee approved the proposal (project F26-064) with minor modifications on 5 October 2026. In summary: all promised
+ components must be completed; the database and schema must be clarified; the need for sign-up/login must be explained
+ or a guest mode provided; the research gap, planned work and limitations must be stated clearly; external tools and
+ all claims must be specified and documented; the system should work across camera angles, lighting, board types and
+ piece materials (glass, wooden, plastic); occlusion must be handled using temporal data; and latency must be minimal.
+ (The project name in the committee record, ``Mentora'', is a placeholder; the product is Chesstor.)
+ 
+-\section{Proposal Action Register}
+-\begin{longtable}{p{0.05\textwidth}p{0.24\textwidth}p{0.31\textwidth}p{0.12\textwidth}p{0.18\textwidth}}
++At the FYP-1 mid evaluation (feedback e-mailed on 4 November 2026) the supervisor asked for two things. On the
++presentation: \emph{create a proper iteration plan through the end of the semester and follow it on a weekly basis}. On the
++report: \emph{make the list of details navigable and correct the reference formatting}. Both are tracked below and in
++the panel action register (Form~10, Appendix~\ref{app:form10}).
++
++\section{Action Register Summary}
++Table~\ref{tab:actions} summarises every proposal and mid-evaluation action with its status; the full register with evidence
++links is Form~10 in Appendix~\ref{app:form10}. ``Done'' means the evidence exists in the repository or in this report;
++``Partly'' means some of it is still planned for FYP-2.
++\begin{longtable}{p{0.06\textwidth}p{0.52\textwidth}p{0.13\textwidth}p{0.15\textwidth}}
++\caption{Summary of panel actions (details and evidence: Form~10, Appendix~\ref{app:form10}).}\label{tab:actions}\\
++\toprule
++No. & Action & Status & Owner\\
++\midrule
++\endfirsthead
+ \toprule
+-No. & Feedback & Action taken / planned & Status & Evidence\\
++No. & Action & Status & Owner\\
+ \midrule
+-1 & Complete all promised components & Scope split into Iteration 1 (core) and Iteration 2 (app, tutor, upload, analytics); mapping in Ch.~9 & In progress & Sec.~\ref{sec:iter1}, \ref{sec:iter2}\\
+-2 & Clarify database and schema & Guest-first data design with optional cloud account; schema defined (Sec.~\ref{sec:data}) & Designed; \todo{team to confirm choice of DBMS} & Sec.~\ref{sec:data}\\
+-3 & Justify login or provide guest mode & Guest mode is the default; account only for cross-device history and analytics & Designed & Sec.~\ref{sec:data}\\
+-4 & State research gap, plan, limitations & Chapter~2 gap/limitations; Chapter~8 limitations & Done (draft) & Ch.~2, 8\\
+-5 & Specify external tools and document claims & External-component table; unverified claims marked \textbackslash todo & Partly done & Sec.~\ref{sec:deps}, Table~2.1\\
+-6 & Work across angles, lighting, boards, materials & Disturbance matrix in evaluation plan; real multi-board dataset planned & Planned & Sec.~\ref{sec:valplan}\\
+-7 & Handle occlusion with temporal data & Occlusion = missing evidence; temporal window; tested & Implemented (simulated) & Ch.~6--7\\
+-8 & Minimal latency & Latency measured per confirmation; frame-rate and window profiling planned & Partly measured (simulated) & Sec.~\ref{sec:results}\\
++\endhead
++1 & Complete all promised components & Partly & All\\
++2 & Clarify database and schema & Done & Madiha\\
++3 & Justify login or provide guest mode & Done & All\\
++4 & State research gap, plan, limitations & Done & All\\
++5 & Specify external tools and document claims & Done & Madiha\\
++6 & Work across angles, lighting, boards, materials & Partly & Huzaifa\\
++7 & Handle occlusion with temporal data & Partly & Hiyam\\
++8 & Minimal latency & Partly & Huzaifa\\
++9 & Iteration plan to the end of the semester, followed weekly & Partly & All\\
++10 & Navigable list of details in the report & Done & All\\
++11 & Correct the reference formatting & Done & All\\
+ \bottomrule
+ \end{longtable}
+ 
+@@ -34,27 +51,84 @@ by the CD workflow.
+ \textbf{Objective:} the core module with CI/CD. \textbf{Features:} calibration/rectification, per-square observation,
+ temporal buffer, legal-transition inference (UC-03 to UC-14), uncertainty and manual correction, Stockfish
+ wrapper, evaluation harness. \textbf{Deliverables:} tested package, CI/CD, simulated ablation results.
+-\textbf{Evidence:} repository, CI runs, test report (Ch.~6--7).
++\textbf{Status:} done (reported at mid evaluation).
+ 
+ \section{Iteration 2 Plan}\label{sec:iter2}
+-\textbf{Objective:} real data and the live application. \textbf{Features:} real-board dataset and learned recogniser,
+-automatic board detection and tracking, real-camera testing of the live-tracking screen on a phone, PGN upload analysis, tutor
+-feedback and analytics, mobile profiling. \textbf{Evidence:} real-board metrics, device latency, demo.
++\textbf{Objective:} make the core usable in a live application and find out, as early as possible, what fails on a real
++board. \textbf{Features delivered in this iteration:} live screen and PGN review in a React~+~Capacitor app (guest mode),
++the augmented-reality overlay (geometry, state display, arrows and evaluation chip), calibration assist and
++per-frame board re-tracking, a replay harness for recorded games, a local game store with consent and delete,
++templated tutor feedback, a validator and protocol for real-data recordings, trace diagnostics for live sessions, and the first
++runs on a real phone with a real board. \textbf{Moved to FYP-2 with the supervisor's agreement:} video-file analysis,
++game history and analytics screens, the learned piece recogniser and fully automatic board detection, and
++real-data testing on real boards and phones (Chapter~\ref{ch:fyp2plan}). \textbf{Evidence:} Chapters~\ref{ch:iter2} and~\ref{ch:testing},
++the repository and its CI runs.
+ 
+ \section{Work Breakdown and Responsibilities}
+ As planned in the proposal: Huzaifa --- CV pipeline and board reconstruction; Hiyam --- state tracking and move
+-inference; Madiha --- Stockfish and tutoring logic; everyone --- integration, testing and evaluation. Repository
+-folders map to these owners (\texttt{vision/}, \texttt{tracker.py}/\texttt{candidates.py}, \texttt{engine.py}).
+-\todo{Replace with actual per-member task log from the issue tracker.}
++inference; Madiha --- Stockfish and tutoring logic; everyone --- integration, testing and evaluation. Repository folders
++map to these owners (\texttt{vision/}, \texttt{tracker.py}/\texttt{candidates.py}, \texttt{engine.py}). Table~\ref{tab:delivered}
++lists what each member delivered in this iteration, taken from the repository history (pull-request numbers are GitHub
++pull requests; commit titles do not always describe everything a commit contains, so the content is named here).
++Individual contribution statements are in Chapter~\ref{ch:evidence}.
++\begin{longtable}{p{0.13\textwidth}p{0.80\textwidth}}
++\caption{Delivered in Iteration 2, by member (from the repository history, 16 October -- 3 December 2026).}\label{tab:delivered}\\
++\toprule
++Member & Delivered\\
++\midrule
++\endfirsthead
++\toprule
++Member & Delivered\\
++\midrule
++\endhead
++Huzaifa & Visual tracking and overlay geometry (16 Oct); removal of the duplicate status label and the end-to-end test
++(BUG-001, PR \#2); calibration assist: board detection, tap refinement and lock feedback (\texttt{vision/detect.py}, PR \#10);
++keeping the engine binary and scratch frames out of the repository (PR \#14); repository clean-up, hand-off and run
++instructions (PR \#15); live-run trace tool \texttt{scripts/live\_debug.py} (PR \#23).\\
++Hiyam & Repository, tracker, candidate scoring and evaluation harness (from 11 Oct); overlay state display; real-phone connection and
++layout fixes (BUG-022); per-frame board re-tracking (\texttt{vision/retrack.py}); replay harness for recorded games (PR \#13);
++measured test counts (PR \#8); analysis of the mask-ablation and desync findings (PR \#9, \#12); robustness tests; opt-in trace
++diagnostics and the real-board failure analysis (BUG-024).\\
++Madiha & Overlay arrows and evaluation chip (Stage 3); evaluation-chip styling and licence table (PR \#3); dataset validator and
++dataset card (PR \#4, \#5); templated tutor feedback (PR \#6); faster PGN review (PR \#7); SQLite store with consent and delete
++(PR \#11); report: requirements traceability, tool and AI disclosure, contribution evidence, licences, supervisor decisions,
++data protocol and ERD (PR \#16 -- \#22).\\
++\bottomrule
++\end{longtable}
+ 
+-\section{Progress Against Plan}
+-Core module, front-end on synthetic images, harness and CI/CD are implemented. The team's React POC interface is now connected to the core (guest login, live tracking with camera or simulated feed,
+-PGN review) and has an Android packaging configuration, but has not been run on a real phone camera. Real-board
+-data collection, video analysis, and the analytics/data layer have not started.
+-\todo{Insert planned-vs-actual milestone table with dates.}
++\section{Weekly Iteration Plan and Progress}\label{sec:weekly}
++This section answers the mid-evaluation action on the iteration plan (A9). The plan from 11 November is the phase plan
++in \texttt{docs/phases/} (phases 0--9 with gates) and the owner table in \texttt{docs/WORK\_DIVISION.md}; progress is tracked in the
++bug register (\texttt{docs/BUGS.md}), the session log (\texttt{docs/SESSION\_LOG.md}) and the pull requests. The plan was reviewed
++and re-cut on 27 November, when it became clear that real-data collection could not finish inside FYP-1: the remaining
++FYP-1 weeks were then spent on the report, a real-board diagnosis and the items the panel will check. The table below
++states plainly where the plan slipped.
++\begin{longtable}{p{0.12\textwidth}p{0.28\textwidth}p{0.40\textwidth}p{0.10\textwidth}}
++\caption{Weekly plan versus actual (weeks start on Monday). Evidence is the repository history unless stated.}\label{tab:weekly}\\
++\toprule
++Week & Planned & Actual & Status\\
++\midrule
++\endfirsthead
++\toprule
++Week & Planned & Actual & Status\\
++\midrule
++\endhead
++2--8 Nov & Receive mid-evaluation feedback (4 Nov). & Feedback received. No repository activity this week. & ---\\
++9--15 Nov & Write the iteration plan: phases, gates, owners, bug register. & Plan documents written on 11 Nov. No commits this week; the first commits of the plan are on 16 Nov. & Partly\\
++16--22 Nov & Phase~0 (week~1): re-run all checks, fix BUG-001 and BUG-002, refresh stale documents, repository hygiene. & Done: BUG-001 (PR \#2), BUG-002 and licences (PR \#3), measured counts (PR \#8), documents refreshed. Pulled forward from later phases: calibration assist (PR \#10), dataset validator and card (PR \#4, \#5), tutor text (PR \#6), faster review (PR \#7), game store (PR \#11), replay harness (PR \#13), ablation analysis (PR \#9, \#12). \emph{Not done:} first real-phone run and a real game. & Partly\\
++23--29 Nov & Phase~0 (week~2): real-phone run, overlay check on the phone, one full real game with a known move list. & Slipped by about a week. An unplanned clean-up removed a committed engine binary from the repository history (22--23 Nov, PR \#14). The first real-phone session was on 29 Nov and found layout problems (BUG-022), fixed the same day; re-tracking was added (BUG-007). No full real game. & Slipped\\
++30 Nov -- 6 Dec & FYP-1 Final: report, poster, traceability, disclosure, scope confirmation with the supervisor. & Done: traceability, tool and AI disclosure, contribution evidence, licences, supervisor decisions, data protocol, ERD (PR \#16 -- \#22); real-board traces and diagnosis of BUG-024 (1 Dec); live-run trace tool (PR \#23); poster; this report. Moves are still not confirmed on a real board: documented, fix deferred to FYP-2. & On plan\\
++After submission & FYP-1 final presentation and live demo (date set by the FYP office). & Demo on the simulated feed, labelled as simulated, with a recorded backup. & Planned\\
++\bottomrule
++\end{longtable}
+ 
+ \section{Delays, Deviations and Recovery Plan}
+-\textbf{Deviation 1:} the core was implemented and tested in Python/laptop first, before the phone application,
+-to de-risk state reconstruction (as recommended by the implementation specification). \textbf{Deviation 2:} the POC
+-shown at the proposal defense was a UI mock-up; the mid-evaluation requires a live/functional interface; the POC has since been wired to the core (Chapter~6). \textbf{Recovery:} test the camera path on a physical phone and start real-data capture
+-immediately, in parallel with learned-recogniser work.
++\textbf{Deviation 1:} the core was implemented and tested in Python on a laptop first, before the phone application,
++to de-risk state reconstruction (as recommended by the implementation specification). \textbf{Deviation 2:} the proof of
++concept shown at the proposal defense was a UI mock-up; it has since been wired to the core (Chapter~\ref{ch:iter2}).
++\textbf{Deviation 3:} real-phone testing slipped by about a week (table above), for two reasons: no repository activity
++between the mid evaluation and 16 November, and an unplanned history clean-up on 22--23 November. \textbf{Deviation 4:} the first
++real-board runs did not confirm moves (Section~\ref{sec:realfail}); the team decided not to patch this before the FYP-1 final and to document it
++as a failure case, because the two causes (phone capture rate and the classical square classifier) need measured fixes that are
++planned for FYP-2. \textbf{Recovery:} FYP-2 starts with the capture-rate fix and change detection against the last confirmed position, then
++real-data collection (Chapter~\ref{ch:fyp2plan}).
+diff --git a/report/chapters/chapter6_iteration1.tex b/report/chapters/chapter6_iteration1.tex
+deleted file mode 100644
+index 246af9d..0000000
+--- a/report/chapters/chapter6_iteration1.tex
++++ /dev/null
+@@ -1,62 +0,0 @@
+-\chapter{Iteration 1: Design and Implementation}
+-\section{Iteration Objectives}
+-Implement and verify the core module: turn a stream of per-square observations into a trusted game state, with
+-uncertainty handling and recovery, behind a CI/CD pipeline, and measure it against baselines.
+-
+-\section{Selected Use Cases / Features}
+-UC-03 to UC-14 (Chapter~4), the vision front-end (FR-1.1--1.4), the Stockfish wrapper, the evaluation harness, and CI/CD.
+-
+-\section{Design}
+-See Chapter~5. The package \texttt{chesstor} contains: \texttt{observation.py} (frame type, temporal aggregate),
+-\texttt{candidates.py} (hypotheses and scoring), \texttt{tracker.py} (state machine and policy), \texttt{vision/}
+-(geometry, occupancy, synthetic renderer), \texttt{simulate.py} and \texttt{evaluate.py} (harness), \texttt{engine.py}.
+-
+-\section{Implementation}
+-Python 3.10+, \texttt{python-chess}, NumPy, OpenCV. All thresholds are in one \texttt{TrackerConfig}, loadable from YAML,
+-so experiments can archive and freeze them. The code is in a GitHub repository with a protected \texttt{main}, a
+-\texttt{develop} branch and short-lived \texttt{feature/*} branches.
+-
+-\section{Completed Features / Module}
+-State machine with allowed-transition table; temporal buffer and stability test; hypothesis generation up to
+-two plies (cached by FEN); scoring and confirmation; strict-then-relaxed evidence gates; manual correction;
+-board-lost/recovered transitions; homography, rectification, square extraction and corner-drift measure;
+-calibration-based occupancy/colour classifier; engine wrapper; simulator; B1--B4 ablation; CLI; CI/CD.
+-
+-\section{Technical Implementation Details}
+-\textbf{Observation.} Each frame carries a $64\times3$ probability matrix (empty/white/black), a per-square
+-visibility mask and a quality score. \textbf{Aggregation.} Over a window of the last $N=8$ frames we average the
+-log-probability per square, counting only frames where the square is visible; squares visible in fewer than half of
+-the frames contribute nothing. \textbf{Stability.} The window is stable if it spans at least 0.4\,s and the
+-argmax labels of its first and second halves differ in at most one visible square. \textbf{Hypotheses.} The null
+-hypothesis (no move) plus every distinct legal one- and two-ply sequence from the trusted position; each
+-hypothesis carries the predicted $64$ labels obtained by actually pushing the moves, so castling, en passant and
+-captures need no special code. Hypotheses with identical labels (the four promotions) collapse to the queen.
+-\textbf{Score.} $\mathrm{score}(h)=\sum_{s\in\text{visible}}\overline{\log p}_s(\ell^h_s)$, i.e.\ the mean-log-likelihood
+-of the predicted labels.
+-
+-\section{Algorithms and Technical Decisions}
+-\textbf{Confirmation rule.} Let $m$ be the gap between the best and runner-up hypotheses and $u$ the number of
+-visible squares where the best hypothesis' label is worse than the observed best label by more than 1.5 nats
+-(``unexplained''). Commit if $m\geq m_0+\lambda u$ with $m_0=2.5$, $\lambda=1.0$ and $u\le g$. Gates are tried in
+-order: ($g=1$, one ply), ($g=1$, two plies), then ($g=5$, one ply), ($g=5$, two plies). The strict gates prefer a
+-hypothesis that explains everything (including a missed move); the relaxed gates tolerate persistent per-square
+-errors but demand more margin. If the best hypothesis is the null hypothesis the change is a transient and the
+-state returns to TRACKING. Otherwise the system is UNCERTAIN, re-evaluated every frame, and after 8\,s requests
+-manual correction. \textbf{Tuning.} $g$ and $\lambda$ were tuned on development seeds 110--113 only and then frozen;
+-all results in Chapter~7 use fresh seeds 200--207. \textbf{Baselines} are the same code with switches:
+-B1 no temporal window, no rules, no mask; B2 temporal+mask, naive source/destination diff; B3 rules only; B4 all.
+-
+-\section{Tools, Frameworks and Technologies}
+-Python, python-chess, NumPy, OpenCV, PyYAML, pytest, pytest-cov, ruff, GitHub Actions, Stockfish (via UCI),
+-LaTeX, FastAPI, React 19, Vite, Tailwind CSS, Capacitor (phone packaging), Vitest. Planned: PyTorch (training), ONNX/TFLite
+-(mobile inference). \emph{Decision to confirm:} the proposal listed Flutter; the team's POC is React, so the app is packaged
+-with Capacitor instead, avoiding a rewrite.
+-
+-\section{Demonstration Evidence}
+-\todo{Add screenshots: CI run, coverage report, a trace of the state-machine events for UC-04, and the rectified
+-synthetic board with square grid. The web demo (simulated feed) can be shown today; a real-camera phone demo needs the Android build (Section~\ref{sec:limits}).}
+-
+-\section{Iteration Outcome}
+-The core module is implemented and passes 60 automated Python tests, 8 frontend unit tests and 2 end-to-end UI tests (about 95\% Python line coverage). The
+-POC interface is connected to the core. Everything is verified on simulated streams and synthetic images only; real-camera
+-phone tests and real-board validation remain for Iteration 2.
+diff --git a/report/chapters/chapter6_iteration2.tex b/report/chapters/chapter6_iteration2.tex
+new file mode 100644
+index 0000000..b055bc7
+--- /dev/null
++++ b/report/chapters/chapter6_iteration2.tex
+@@ -0,0 +1,100 @@
++\chapter{Iteration 2: Design and Implementation}\label{ch:iter2}
++\section{Iteration Objectives}
++Make the core usable in a live application and find out, as early as possible, what fails on a real board. Concretely: a live
++screen that runs on a phone, an overlay that shows the tracked state and the engine's advice, a calibration that does not depend
++on the user tapping four corners perfectly, a way to keep the board locked while the phone moves, and the data and diagnostic tools
++that real-board work needs.
++
++\section{Selected Use Cases / Features}
++Live tracking and coaching (UC-03 to UC-14 through the live screen), board calibration with assistance, overlay Stages 1--3,
++PGN review with Stockfish, templated tutor feedback, local game store with consent and delete, and the real-data tooling (replay,
++validator, trace). The full requirement-to-evidence mapping is in Section~\ref{sec:traceability}. Items agreed with the supervisor
++as FYP-2 work are listed in Chapter~\ref{ch:fyp2plan}.
++
++\section{Design Changes Since the Mid Evaluation}
++Table~\ref{tab:changes} lists what changed in the design and why; the architecture and component tables in Chapter~5 reflect these changes.
++\begin{longtable}{p{0.27\textwidth}p{0.36\textwidth}p{0.27\textwidth}}
++\caption{Design changes since the mid evaluation.}\label{tab:changes}\\
++\toprule Change & Reason & Where it shows\\ \midrule
++\endfirsthead
++\toprule Change & Reason & Where it shows\\ \midrule
++\endhead
++App framework: React with Capacitor instead of Flutter & The proof-of-concept app was already React; one code base runs in a browser and as an Android app. Confirmed by the supervisor (decision \#21) & Sec.~\ref{sec:tools2}; Ch.~5\\
++Calibration assist: board outline, tap refinement and plain-language feedback & Calibration was the first thing that failed on a real board (BUG-015); taps must not need to be exact & \texttt{vision/detect.py}; Sec.~\ref{sec:impl2}\\
++Per-frame board re-tracking & A hand-held phone moves the board in the picture, so crops land on the wrong squares (BUG-007) & \texttt{vision/retrack.py}; Sec.~\ref{sec:impl2}\\
++Replay harness and opt-in trace diagnostics & Real recordings must be analysed without storing video; real-board failures must be explainable & \texttt{replay.py}, \texttt{trace.py}; Sec.~\ref{sec:realfail}\\
++Tutor: templated text from engine numbers (was ``planned'') & No language model may decide what is true; every sentence is a template filled with Stockfish numbers & \texttt{tutor.py}\\
++Data service: local SQLite store with consent (was ``designed'') & Committee actions A2 and A3; guest mode keeps everything on the device & \texttt{store.py}; Fig.~\ref{fig:erd}\\
++Recording validator and data protocol & Real data must be consented, legal, ground-truthed and split by board & \texttt{dataset.py}; \texttt{docs/DATA\_PROTOCOL.md}\\
++Camera view kept letter-boxed (\texttt{contain}) & Full-screen crop made calibration harder and covered the arrows on a real phone (BUG-022) & \texttt{app/src/Live.tsx}\\
++\bottomrule
++\end{longtable}
++
++\section{Design}
++The live path is: phone camera frame $\to$ the user locks the board (assisted taps, or the suggested outline) $\to$ the server tries the four rotations of the
++corners and keeps the one where the standard starting position is recognised (this also fixes board orientation and which side is white; the pass mark is a match on
++at least 60 of 64 squares) $\to$ for every frame: re-track the board, rectify, cut 64 crops, classify each square (empty, white, black), mask squares a hand covers
++$\to$ \texttt{Tracker.update} $\to$ when a move is confirmed, Stockfish analyses the new position in a background thread $\to$ the app shows the status, highlights,
++arrows and evaluation chip. A simulated session replays a synthetic game with hand occlusion through the same tracker, so the interface can be demonstrated without a camera.
++See Chapter~5 for the diagrams.
++
++\section{Implementation}\label{sec:impl2}
++The package \texttt{chesstor} gained these modules in this iteration (the author of each commit is in Table~\ref{tab:delivered}):
++\begin{itemize}
++\item \texttt{vision/detect.py} --- \emph{calibration assist}. Three pure functions of one frame: \texttt{detect\_board} finds the playing area with no taps (OpenCV chessboard-pattern search, then edge silhouettes checked by a checker-pattern test); \texttt{refine\_corners} snaps four rough taps onto the real board edge by a grid-alignment search; \texttt{diagnose} explains in plain words why four corners will or will not calibrate. An API route \texttt{POST /api/sessions/\{id\}/detect} serves it and never locks a session; the live screen draws the outline and judges the four taps. Validated on synthetic renders only (16 tests).
++\item \texttt{vision/retrack.py} --- \emph{re-tracking} (BUG-007). On a keyframe it picks corner features inside the board outline, follows them to the current frame with pyramidal Lucas--Kanade optical flow (keeping only points whose backward flow returns to the start), and fits one homography with RANSAC, because the board is a plane; the locked corners follow the board so the 64 crops stay on their squares (10 tests).
++\item \texttt{replay.py} --- \emph{replay harness}. Recorded frames go through the same \texttt{LiveSession} as the live app (calibration, rectification, quality gate, mask, classifier, tracker); only the engine is off, so there is no second copy of the live logic. The observation stream (64$\times$3 probabilities, visible mask, quality per frame) is stored so any tracker configuration can be re-run on it (13 tests). No real recording exists yet.
++\item \texttt{trace.py} --- \emph{opt-in diagnostics}. Off unless the environment variable \texttt{CHESSTOR\_TRACE\_DIR} is set; then each camera session writes one line per frame with the derived observation, the re-tracking result and the tracker events. No pixels, no video (3 tests). \texttt{scripts/trace\_report.py} summarises a trace and \texttt{load\_trace} replays it offline.
++\item \texttt{tutor.py} --- \emph{templated feedback}: every sentence is a deterministic template filled with numbers that Stockfish produced (33 tests).
++\item \texttt{store.py} --- \emph{local game store} (SQLite, standard library): nothing is saved before consent is recorded; only derived state (moves, FEN, engine numbers) is stored, with no column for images or video; the owner can delete one game or everything (12 tests).
++\item \texttt{dataset.py} --- \emph{recording validator}: a recording fails if metadata or the consent id is missing, the move list is not legal, the replayed final position disagrees with the recorded one, a board appears in both tuning and held-out data, or the recording folder is tracked by git (25 tests).
++\end{itemize}
++The web and phone app (React 19, Vite, Tailwind; Capacitor for Android) has a live screen (camera or simulated feed), PGN review, the overlay in three stages (board geometry and projection; status badge and highlights with a gate that hides advice while the state is uncertain; arrows and the evaluation chip), and guest login. The CI workflow runs \texttt{ruff}, the Python tests with an 85\% coverage gate, a frozen-seed regression gate, the frontend type check, tests and build, and an end-to-end test against the real API; a CD workflow packages release artefacts.
++
++\section{Completed Features / Module}
++Live screen with calibration assist and re-tracking; overlay Stages 1--3; PGN review; templated tutor feedback; local store with consent and delete; replay harness; recording validator;
++trace diagnostics; CI/CD; and the Iteration~1 core (state machine, hypotheses, evaluation harness). \textbf{Not implemented} (FYP-2): video-file analysis, history and analytics screens,
++the learned recogniser, fully automatic board detection, real-data evaluation.
++
++\section{Core Tracker (from Iteration 1, unchanged)}
++\subsection*{Technical implementation details}
++\textbf{Observation.} Each frame carries a $64\times3$ probability matrix (empty/white/black), a per-square
++visibility mask and a quality score. \textbf{Aggregation.} Over a window of the last $N=8$ frames we average the
++log-probability per square, counting only frames where the square is visible; squares visible in fewer than half of
++the frames contribute nothing. \textbf{Stability.} The window is stable if it spans at least 0.4\,s and the
++argmax labels of its first and second halves differ in at most one visible square. \textbf{Hypotheses.} The null
++hypothesis (no move) plus every distinct legal one- and two-ply sequence from the trusted position; each
++hypothesis carries the predicted $64$ labels obtained by actually pushing the moves, so castling, en passant and
++captures need no special code. Hypotheses with identical labels (the four promotions) collapse to the queen.
++\textbf{Score.} $\mathrm{score}(h)=\sum_{s\in\text{visible}}\overline{\log p}_s(\ell^h_s)$, i.e.\ the mean-log-likelihood
++of the predicted labels.
++
++\subsection*{Algorithms and technical decisions}
++\textbf{Confirmation rule.} Let $m$ be the gap between the best and runner-up hypotheses and $u$ the number of
++visible squares where the best hypothesis' label is worse than the observed best label by more than 1.5 nats
++(``unexplained''). Commit if $m\geq m_0+\lambda u$ with $m_0=2.5$, $\lambda=1.0$ and $u\le g$. Gates are tried in
++order: ($g=1$, one ply), ($g=1$, two plies), then ($g=5$, one ply), ($g=5$, two plies). The strict gates prefer a
++hypothesis that explains everything (including a missed move); the relaxed gates tolerate persistent per-square
++errors but demand more margin. If the best hypothesis is the null hypothesis the change is a transient and the
++state returns to TRACKING. Otherwise the system is UNCERTAIN, re-evaluated every frame, and after 8\,s requests
++manual correction. \textbf{Tuning.} $g$ and $\lambda$ were tuned on development seeds 110--113 only and then frozen;
++all results in Chapter~7 use fresh seeds 200--207. \textbf{Baselines} are the same code with switches:
++B1 no temporal window, no rules, no mask; B2 temporal+mask, naive source/destination diff; B3 rules only; B4 all.
++
++
++\section{Tools, Frameworks and Technologies}\label{sec:tools2}
++Python, python-chess, NumPy, OpenCV, PyYAML, pytest, pytest-cov, ruff, GitHub Actions, Stockfish (via UCI), LaTeX, FastAPI, React 19, Vite, Tailwind CSS, Capacitor with Android Studio
++(phone packaging), Vitest, SQLite. Planned: PyTorch (training) and ONNX/TFLite (mobile inference). The proposal listed Flutter; the supervisor confirmed React with Capacitor. Tool and AI use is
++disclosed in Section~\ref{sec:ai-disclosure} and Form~13 (Appendix~\ref{app:form13}).
++
++\section{Demonstration Evidence}
++The live demo uses the \textbf{simulated feed}: a synthetic game with hand occlusion replayed through the real tracker, API and overlay. It is labelled as simulated in the demonstration and in this report.
++Figure~\ref{fig:overlay} shows the overlay geometry on synthetic views in three board orientations. Real-phone evidence is Section~\ref{sec:realfail}.
++\begin{figure}[ht]\centering
++\includegraphics[width=\textwidth]{../docs/img/overlay_geometry.png}
++\caption{Overlay geometry check on \emph{synthetic} renders: white at the bottom, white at the top (180$^\circ$) and a phone held sideways (90$^\circ$). The green outline is the locked board; the marker shows the a1/h8 squares after projection. Not a real camera.}\label{fig:overlay}
++\end{figure}
++
++\section{Iteration Outcome}
++The live application runs end to end on the simulated feed and has been installed and run on a real phone. Measured on 5 December 2026 (Appendix~\ref{app:tests}): 192 Python tests passed (4 need Stockfish and were skipped on that machine,
++1 expected failure), 92.20\% line coverage, and 101 frontend unit tests passed. The first real-board runs did \emph{not} confirm a move (Section~\ref{sec:realfail}); the cause is understood and the fix is the first FYP-2 task.
+diff --git a/report/chapters/chapter8_testing.tex b/report/chapters/chapter8_testing.tex
+index b5fd86f..6dfbd78 100644
+--- a/report/chapters/chapter8_testing.tex
++++ b/report/chapters/chapter8_testing.tex
+@@ -1,7 +1,7 @@
+-\chapter{Testing and Early Validation}
++\chapter{Testing and Early Validation}\label{ch:testing}
+ \section{Testing Strategy}
+ Testing (does the code meet requirements?), evaluation (is the method better than baselines?) and acceptance (can
+-users do the task?) are separated. This chapter covers the first two on simulated data; acceptance testing is planned.
++users do the task?) are separated. This chapter covers the first two on simulated data, plus one real-board failure case (Section~\ref{sec:realfail}); acceptance testing is planned for FYP-2.
+ 
+ \section{Test Levels and Techniques}
+ Unit tests (hypotheses, geometry, state machine, config); scenario/integration tests that replay simulated
+@@ -10,28 +10,36 @@ and a frozen-seed regression gate that fails CI if the proposed method stops bea
+ by ruff; a coverage gate of 85\%.
+ 
+ \section{Test Cases}
+-\begin{longtable}{p{0.11\textwidth}p{0.5\textwidth}p{0.25\textwidth}}
+-\toprule ID & Scenario & Expected\\ \midrule
+-UC-03 & 30\,s without moves & zero commits\\
+-UC-04 & e2--e4 & committed once, correct board\\
+-UC-05 & capture & correct capture\\
+-UC-06 & O-O and O-O-O & correct board, rights updated\\
+-UC-07 & en passant & correct board\\
+-UC-08 & promotion & queen by default\\
+-UC-09 & 3\,s hand hover over 10 squares & zero commits\\
+-UC-10 & low-quality frames & dropped, state unchanged\\
+-UC-12 & source and destination ambiguous & no move invented\\
+-UC-13 & rook jumps over pawn & trusted state preserved; UNCERTAIN\\
+-UC-13b & unresolved conflict 20\,s & MANUAL\_CORRECTION requested\\
+-UC-14 & manual correction then next move & move tracked\\
+---- & two plies changed before stable & both recovered\\
++\begin{longtable}{p{0.09\textwidth}p{0.36\textwidth}p{0.28\textwidth}p{0.12\textwidth}}
++\toprule ID & Input / scenario & Expected & Actual\\ \midrule
++UC-03 & 30\,s without moves & zero commits & pass\\
++UC-04 & e2--e4 & committed once, correct board & pass\\
++UC-05 & capture & correct capture & pass\\
++UC-06 & O-O and O-O-O & correct board, rights updated & pass\\
++UC-07 & en passant & correct board & pass\\
++UC-08 & promotion & queen by default & pass\\
++UC-09 & 3\,s hand hover over 10 squares & zero commits & pass\\
++UC-10 & low-quality frames & dropped, state unchanged & pass\\
++UC-12 & source and destination ambiguous & no move invented & pass\\
++UC-13 & rook jumps over pawn & trusted state preserved; UNCERTAIN & pass\\
++UC-13b & unresolved conflict 20\,s & MANUAL\_CORRECTION requested & pass\\
++UC-14 & manual correction then next move & move tracked & pass\\
++--- & two plies changed before stable & both recovered & pass\\
++--- & under-promotion to a knight & knight recognised & expected failure (BUG-008)\\
++--- & real board and phone, one move (d2--d3) & move confirmed & fail (BUG-024)\\
+ \bottomrule
+ \end{longtable}
+-Full list in Appendix~C (the repository \texttt{tests/} directory).
++Full list in Appendix~\ref{app:tests} (the repository \texttt{tests/} directory).
+ 
+ \section{Test Results}\label{sec:results}
+-All 60 Python tests, 8 frontend unit tests and 2 end-to-end tests pass. The end-to-end tests render the real app, run
+-against the real API with Stockfish, and drive guest login, live tracking on the simulated feed, and PGN review through the UI.
++\textbf{Measured on 5 December 2026} on commit \texttt{3229391} (Linux, Python 3.12, Node 22; Stockfish not installed on that machine):
++\texttt{ruff} reports no issues; 197 Python tests were collected, of which 192 passed, 4 were skipped because they need the Stockfish binary,
++and 1 is an expected failure (\texttt{xfail}) that documents under-promotion (BUG-008); line coverage is 92.20\% against a gate of 85\%.
++The 4 skipped tests passed on a Windows machine with Stockfish installed (23 of 23 tests in the two files that contain them, run on 29 November 2026).
++On the frontend, 101 unit tests passed and the 2 end-to-end tests were skipped locally because they need a running server; in CI the
++\texttt{e2e} job installs Stockfish, starts the real API and runs them: they render the real app and drive guest login, live tracking on the
++simulated feed, and PGN review through the UI. Per-file counts and the coverage table are in Appendix~\ref{app:tests}.
++API tests also cover the camera pipeline on synthetic phone views, including a board seen from the black side.
+ API tests also cover the camera pipeline on synthetic phone views, including a board seen from the black side. \textbf{Evaluation (simulated, held-out seeds, frozen configuration).} Latency is measured from the
+ moment the piece is placed. Each condition uses 10 random games of 30 plies or 18 curated special-move games.
+ Table~\ref{tab:sim} gives the full results.
+@@ -43,12 +51,48 @@ a wrong board (after oracle manual corrections, which are also counted separatel
+ \textbf{Observations.} (1) Frame-only B1 is unusable under hand occlusion (move accuracy 0.07--0.19). (2) Temporal
+ confirmation alone (B2) is already strong when errors are independent, but it cannot represent castling, en passant
+ (0.81 on special-move games) and degrades sharply under persistent errors (0.30--0.37). (3) Legal constraints alone (B3) fail without
+-temporal confirmation because they commit during motion. (4) The proposed B4 reaches move accuracy 1.0 in conditions A--E and H (one dim-light game in B still ended with a wrong final board, which we have not yet analysed) and
++temporal confirmation because they commit during motion. (4) The proposed B4 reaches move accuracy 1.0 in conditions A--E and H (one dim-light game in B still ended with a wrong final board; we analysed it: all 30 moves were confirmed correctly and the one differing square is an under-promotion, a knight where the tracker assumes a queen (BUG-008), so lighting plays no part) and
+ leads the baselines in F and G, but is \emph{not} robust: under persistent errors it reaches 0.83 and 0.70
+ move accuracy with 1.4 and 5.1 false confirmations per 100 moves, above our target of $\leq1$.
+-(5) Interestingly, the no-mask ablation does slightly better than B4 under persistent errors (0.847 vs.\ 0.826;
+-0.757 vs.\ 0.699) because the simulated mask also discards evidence; it is slower (median 0.67\,s vs.\ 0.20\,s).
+-We do not yet know if this holds with a real hand detector.
++(5) The no-mask ablation does slightly better than B4 under persistent errors (0.847 vs.\ 0.826; 0.757 vs.\ 0.699). We
++investigated this on 224 new diagnostic games (seeds not used for tuning or held-out results). With the mask on, B4 sometimes decides while the hand is still on the board
++(34\% of first commits in the random-game test fell during the hand's retreat), and the simulator draws a fresh random label for every hidden square in every frame, which
++flatters ``no mask''. With a hand that keeps one colour per move, as a real hand or sleeve would, the no-mask variant lost 7 points of move accuracy (0.927 vs.\ 1.000) and made
++false confirmations, while the masked variant did not. We therefore report the mask neither as a win nor as harmful: real hands decide this (BUG-016). All of these numbers are simulated.
++
++\section{First Real-Board Runs}\label{sec:realfail}
++\textbf{This is a failure case from one board, one phone and one move. It is not an evaluation result and its numbers must not be quoted as accuracy.}
++Setup: the Android app (Capacitor build) on a real phone held in the hand, the laptop server on the same Wi-Fi, one physical board in the standard start position,
++one test move (d2--d3). The app showed ``Move detected'', then ``Not sure, suggestions paused'', then ``Restore the board''; the move was never recorded.
++Opt-in traces (derived numbers only, no images) of two runs show two independent causes (Table~\ref{tab:real}).
++\begin{longtable}{p{0.44\textwidth}p{0.2\textwidth}p{0.2\textwidth}}
++\caption{Two real-phone runs on one board (from \texttt{docs/P0-T8\_findings.md}; traces kept locally, not in the repository).}\label{tab:real}\\
++\toprule
++Measurement & Run 2 (normal angle) & Run 3 (phone above the board)\\
++\midrule
++\endfirsthead
++\toprule
++Measurement & Run 2 & Run 3\\
++\midrule
++\endhead
++Calibration: start-position match (pass mark 60/64) & 62/64 & 60/64\\
++Frames per second reaching the server & 0.8 & 0.9\\
++Median time between frames & 1387\,ms & 1383\,ms\\
++\quad of which phone: grab and JPEG-encode a frame & 1193\,ms & 1192\,ms\\
++\quad of which server: decode and processing & 39\,ms & 40\,ms\\
++Squares read as pieces \emph{before any move} (confidence $\geq0.70$) & 2 (e3, h6) & 6 or more (e.g.\ h6 in 57 of 59 frames)\\
++Moves confirmed & none & none\\
++\bottomrule
++\end{longtable}
++\textbf{Cause 1, frame rate (phone side).} The tracker confirms a change after 8 stable frames and gives up after 6\,s. At about 0.8 frames per second 6\,s holds roughly four frames,
++so a move can never be confirmed: the state goes TRANSITION $\to$ UNCERTAIN $\to$ MANUAL\_CORRECTION, exactly as in the traces. The time is spent on the phone (drawing and JPEG-encoding a 720$\times$1280 frame in the
++Android WebView), not on the server or the network. On synthetic frames the same tracker confirms a move at 3.5 frames per second or more and never at 3 or fewer (simulated check).
++\textbf{Cause 2, square reading (classical classifier on a real board).} Empty squares, mostly dark ones, were read as pieces with 0.8--0.9 confidence from the very first frame, so two of them already count
++as ``two changed squares'' and the tracker reports a move before anything moved. Replaying run~2's real readings at a simulated 7 frames per second still gives no commit.
++\emph{Fixing the frame rate alone would therefore not be enough.} Holding the phone above the board did not remove the misreads; the cause is unconfirmed.
++\textbf{What this shows.} Given evidence it could not explain, the confirmation policy refused to commit and asked for help instead of recording a wrong move: the intended behaviour of the contribution (state integrity under visual uncertainty), seen on real data.
++The weak link is the untrained classical classifier and the phone capture rate, not the tracker, the legality check or the engine.
++\textbf{Status.} Logged as BUG-024 (severity S1). The team decided not to patch it before the FYP-1 final. Planned FYP-2 fixes: faster frame capture (target at least 5 frames per second), change detection against the last confirmed position, and the learned recogniser (Chapter~\ref{ch:fyp2plan}).
+ 
+ \section{Acceptance Testing / Validation}
+ Not yet performed. Planned: 8--12 players set up, calibrate, play 10 moves, trigger an occlusion and resolve an
+@@ -56,7 +100,7 @@ uncertainty (Section~\ref{sec:valplan}).
+ 
+ \section{Edge and Failure Cases}
+ Illegal physical moves, unresolved conflicts, ambiguous source/destination, missed plies and blurred frames are covered.
+-Not covered: under-promotion (needs piece classification), a board that is moved or rotated mid-game (LOST\_BOARD is
++Covered only on one real board and one move: the first real-phone runs (Section~\ref{sec:realfail}). Not covered: real hands and sleeves, other boards and piece materials, other lighting, under-promotion (needs piece classification), a board that is moved or rotated mid-game (LOST\_BOARD is
+ implemented as a state but has no vision trigger yet), multiple simultaneous hands, and a player correcting a
+ move mid-way.
+ 
+@@ -69,10 +113,14 @@ move mid-way.
+ 4 & Relaxed gate committed one ply before the two-ply recovery hypothesis could be considered & Strict gates tried before relaxed gate\\
+ 5 & Latency anchored at end of hand retreat gave negative values & Anchored at piece placement\\
+ 6 & Found by the API test: the occupancy classifier was correct on every square but only 0.65 confident on a white piece on a light square, below the tracker's 0.70 bar, so no move was ever detected & Occupancy calibrated per square colour with the threshold placed towards the hardest squares; confidence now $\geq0.91$\\
++7 & Found by the end-to-end test: the live screen showed the tracker status twice (a legacy label and the overlay badge) & Legacy label removed; the test now asserts exactly one status display (BUG-001)\\
++8 & First real-phone session: the full-screen camera setting (\texttt{object-fit: cover}) cropped the frame, calibration became harder and the coaching sheet covered the arrows & Reverted to \texttt{contain} the same day (BUG-022); layout check on the Capacitor WebView still open (BUG-023)\\
++9 & The ``dim-light'' desync game was assumed to be a lighting failure & Analysis showed an under-promotion; recorded as a duplicate of BUG-008; the scoring change is deferred until the evaluation freeze\\
++10 & On a real board, moves were never confirmed (two causes: phone capture rate and square reading) & Diagnosed with opt-in traces (BUG-024); not patched before FYP-1; fixes planned for FYP-2 (Section~\ref{sec:realfail})\\
+ \bottomrule
+ \end{longtable}
+ 
+ \section{Current Validation Status}
+-Validated: logic correctness on simulated streams and unit/scenario tests. \textbf{Not validated:} any claim about
+-real boards, real cameras, real hands, other piece materials, phone latency or users. The simulator is a debugging
++Validated: logic correctness on simulated streams and unit/scenario tests. \textbf{Partly validated:} the first real-board runs failed to confirm a move and are documented as a failure case (Section~\ref{sec:realfail}). \textbf{Not validated:} any claim about
++other boards, other cameras, real hands, other piece materials, other lighting, end-to-end phone latency or users. The simulator is a debugging
+ and stress tool (dataset D0/D4), not evidence for the final claims.
+diff --git a/report/chapters/chapter9_development_evidence.tex b/report/chapters/chapter9_development_evidence.tex
+index b7dc020..dd26ae5 100644
+--- a/report/chapters/chapter9_development_evidence.tex
++++ b/report/chapters/chapter9_development_evidence.tex
+@@ -1,4 +1,4 @@
+-\chapter{Project Management and Development Evidence}
++\chapter{Project Management and Development Evidence}\label{ch:evidence}
+ \section{Work Completed}
+ Core module, front-end on synthetic images, evaluation harness, test suite, CI/CD workflows, this report.
+ \section{Work Remaining}
+diff --git a/report/fast-nuces-bs.cls b/report/fast-nuces-bs.cls
+index 758aebb..ed81c98 100644
+--- a/report/fast-nuces-bs.cls
++++ b/report/fast-nuces-bs.cls
+@@ -12,7 +12,7 @@
+ 
+ \DeclareOption*{\PassOptionsToClass{\CurrentOption}{book}}
+ \ProcessOptions\relax
+-\LoadClass[12pt, a4paper]{book}
++\LoadClass[12pt, a4paper, openany]{book}
+ 
+ 
+ \RequirePackage{amssymb, amsmath, amsthm, amstext}
+@@ -215,7 +215,7 @@
+ 		}{\fontsize{16}{16}\selectfont\@sessionduration}\par
+ 		\vspace{0.75cm}
+ 		\ifx\@cosupervisor\undefined
+-			\vspace{2.5cm}
++			\vspace{1.6cm}
+ 			\par{\fontsize{14}{14}\selectfont Supervised by}\\~\\
+ 			{\fontsize{19}{19}\selectfont \@supervisor}\par
+ 		\else
+@@ -252,13 +252,8 @@
+ 
+ 
+ 	
+-\tableofcontents
+-		\clearpage
+-\listoffigures
+-		\clearpage
+-\listoftables
+-\pagenumbering{arabic}
+-\setcounter{page}{0}	
++% Contents, list of figures and list of tables are placed in main.tex, after the front matter (FYP-1 Final v2.0).
++
+ 
+ 
+ 	
+diff --git a/report/main.tex b/report/main.tex
+index 2f9f2eb..ac24e8f 100644
+--- a/report/main.tex
++++ b/report/main.tex
+@@ -8,7 +8,7 @@
+ \usepackage{sectsty}
+ \usepackage{tikz-uml}
+ \usepackage{titlesec}
+-\usepackage{booktabs,longtable,array,xcolor,multirow,caption}
++\usepackage{booktabs,longtable,array,xcolor,multirow,caption,pdflscape}
+ \newcommand{\projecttitle}{Chesstor: Real-Time Physical Chess Tutor Using Computer Vision}
+ \newcommand{\studentone}{Hiyam Rehan (23I-0039)}
+ \newcommand{\studenttwo}{Huzaifa Mohammed (23I-0608)}
+@@ -25,7 +25,7 @@
+ \department{FAST School of Computing}
+ \faculty{Computer Science}
+ \degreeyear{2026}
+-\degreemonth{October}
++\degreemonth{December}
+ \degreename{Computer Science}
+ \campuscity{Islamabad}
+ \authorone{Hiyam Rehan}{23I-0039}
+@@ -37,7 +37,7 @@
+ \directorname{Dr. Director of the Campus}
+ \hodname{Dr. Head of Computer Science Department}
+ \fypcoordinatorname{Name of FYP Coordinator}
+-\title{Chesstor: Real-Time Physical Chess Tutor Using Computer Vision}
++\title{Chesstor: Real-Time Physical Chess Tutor Using Computer Vision\\[0.2cm]{\fontsize{14}{14}\selectfont FYP-1 Final Report --- Version 2.0}}
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+ 
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+@@ -52,7 +52,7 @@
+ %Briefly state the (1) research problem, (2) methodology, (3) key results, and (4) conclusion. Generally, abstracts are between 150 and 200 words–roughly 10-15 sentences.
+ %\end{abstract}
+ 
+-\cleardoublepage
++\clearpage
+ \pagenumbering{roman}
+ \input{chapters/01_students_submission}
+ \input{chapters/02_anti_plagiarism}
+@@ -60,8 +60,14 @@
+ \input{chapters/04_abstract}
+ \input{chapters/05_acknowledgments}
+ \input{chapters/06_executive_summary}
++\cleardoublepage
++\phantomsection\addcontentsline{toc}{chapter}{Contents}
+ \tableofcontents
++\clearpage
++\phantomsection\addcontentsline{toc}{chapter}{List of Figures}
+ \listoffigures
++\clearpage
++\phantomsection\addcontentsline{toc}{chapter}{List of Tables}
+ \listoftables
+ \input{chapters/07_abbreviations}
+ 
+@@ -72,7 +78,7 @@
+ \input{chapters/chapter3_iteration_plan}
+ \input{chapters/chapter4_requirements}
+ \input{chapters/chapter5_design}
+-\input{chapters/chapter6_iteration1}
++\input{chapters/chapter6_iteration2}
+ \input{chapters/chapter8_testing}
+ \input{chapters/chapter9_development_evidence}
+ \input{chapters/chapter10_fyp2_plan}
+@@ -80,6 +86,7 @@
+ 
+ \appendix
+ \input{chapters/appendix_action_register}
++\input{chapters/appendix_form13}
+ \input{chapters/appendix_requirements}
+ \input{chapters/appendix_test_cases}
+ \input{chapters/appendix_repository}
+diff --git a/report/references/references.bib b/report/references/references.bib
+index 0d01e53..2b8cb8a 100644
+--- a/report/references/references.bib
++++ b/report/references/references.bib
+@@ -1,26 +1,43 @@
+ @article{wolflein2021,
+-  author = {W{\"o}lflein, Georg and Arandjelovi{\'c}, Ognjen},
+-  title = {Determining Chess Game State from an Image},
++  author  = {W{\"o}lflein, Georg and Arandjelovi{\'c}, Ognjen},
++  title   = {Determining Chess Game State from an Image},
+   journal = {Journal of Imaging},
+-  year = {2021},
+-  note = {arXiv:2104.14963}
++  volume  = {7},
++  number  = {6},
++  pages   = {94},
++  year    = {2021},
++  note    = {arXiv:2104.14963}
+ }
+-@misc{czyzewski2020,
+-  author = {Czy{\.z}ewski, Maciej A. and others},
+-  title = {Chessboard and chess piece recognition with the support of neural networks},
+-  year = {2020},
+-  note = {TODO: verify bibliographic details}
++
++@article{czyzewski2020,
++  author  = {Czyzewski, Maciej A. and Laskowski, Artur and Wasik, Szymon},
++  title   = {Chessboard and Chess Piece Recognition with the Support of Neural Networks},
++  journal = {Foundations of Computing and Decision Sciences},
++  pages   = {257--280},
++  year    = {2020},
++  doi     = {10.2478/fcds-2020-0014}
+ }
++
+ @misc{archess,
+-  title = {ARChessAnalyzer: physical board to analysis pipeline},
+-  note = {TODO: add authors, venue, year}
++  author       = {Mehta, Anav},
++  title        = {Augmented Reality Chess Analyzer ({ARChessAnalyzer}): In-Device Inference of Physical Chess Game Positions through Board Segmentation and Piece Recognition using Convolutional Neural Network},
++  year         = {2020},
++  howpublished = {arXiv preprint},
++  note         = {arXiv:2009.01649}
+ }
+-@misc{wolarz,
+-  author = {Wolarz},
+-  title = {Automated chess move recognition},
+-  note = {TODO: add full reference}
++
++@misc{masouris2023,
++  author       = {Masouris, Athanasios and van Gemert, Jan C.},
++  title        = {End-to-End Chess Recognition},
++  year         = {2023},
++  howpublished = {arXiv preprint},
++  note         = {arXiv:2310.04086}
+ }
+-@misc{nayan,
+-  title = {Nayan: real-time physical chess vision},
+-  note = {Open-source project. TODO: add URL and access date}
++
++@techreport{petkov2013,
++  author      = {Petkov, Georgi},
++  title       = {Tracking and Annotating a Chess Game},
++  institution = {School of Informatics, University of Edinburgh},
++  type        = {4th Year Project Report},
++  year        = {2013}
+ }
+diff --git a/scripts/fps_threshold_check.py b/scripts/fps_threshold_check.py
+new file mode 100644
+index 0000000..4c8dd5f
+--- /dev/null
++++ b/scripts/fps_threshold_check.py
+@@ -0,0 +1,43 @@
++"""Does the tracker confirm one real move at a given frame rate?  (simulated check, no engine, no camera)
++
++Feeds identical synthetic frames of 1.e4 to a LiveSession at several frame rates and prints whether
++the move is confirmed and how long it took. Used in the report (section "First Real-Board Runs") to
++show why a phone delivering about 0.8 frames per second can never confirm a move.
++
++    python scripts/fps_threshold_check.py
++"""
++from __future__ import annotations
++
++import chess
++import numpy as np
++
++from chesstor.api.sessions import LiveSession
++from chesstor.vision.synth import random_view, render_board
++
++START, AFTER = chess.Board(), chess.Board()
++AFTER.push_san("e4")
++SEED = 3
++
++
++def run(fps: float, secs_after: float = 12.0) -> str:
++    img0, corners = random_view(render_board(START, seed=1), seed=SEED)
++    norm = (corners / np.array([img0.shape[1], img0.shape[0]])).tolist()
++    s = LiveSession()
++    s._request_analysis = lambda: None  # no engine needed for this check
++    s.calibrate(img0, norm)
++    t, dt, k = 0.0, 1.0 / fps, 0
++    while t < 2.0:  # two seconds of the unchanged start position
++        s.process_frame(random_view(render_board(START, seed=10 + k), seed=SEED)[0], t)
++        t, k = t + dt, k + 1
++    t_move, snap = t, {}
++    while t < t_move + secs_after:  # the move is made instantly and stays
++        snap = s.process_frame(random_view(render_board(AFTER, seed=10 + k), seed=SEED)[0], t)
++        t, k = t + dt, k + 1
++        if snap["ply"] >= 1:
++            return f"confirmed {snap['moves']} after {t - t_move:.2f} s"
++    return f"NOT confirmed in {secs_after:.0f} s (final state {snap['state']})"
++
++
++if __name__ == "__main__":
++    for f in (0.8, 2, 3, 3.5, 4, 5, 7, 10):
++        print(f"{f:>4} frames/s -> {run(f)}")
+-- 
+2.43.0
+

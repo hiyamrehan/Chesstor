@@ -1,2 +1,38 @@
-\chapter{Proposal Action Register}
-The register is given in Section~3.2. \todo{Attach the committee e-mail of 5 October 2026 and evidence per action.}
+\chapter{Panel Action Register (Form 10)}\label{app:form10}
+Carried record of panel and supervisor feedback, updated before this evaluation. Sources: the proposal re-defense result e-mail
+of 5 October 2026 (3:58 PM, ``Approved with Minor Modifications'') and the FYP-1 mid-evaluation feedback e-mail of 4 November 2026
+(12:24 PM). The ``Panel status'' column is for the panel.
+
+\begin{landscape}
+\footnotesize
+\begin{longtable}{p{0.9cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.6cm}p{1.6cm}p{1.7cm}p{1.2cm}p{7.4cm}p{1.8cm}}
+\toprule
+ID & Raised at & Required action / criticism & Owner(s) & Due by & Status & Evidence link / note & Panel status\\
+\midrule
+\endfirsthead
+\toprule
+ID & Raised at & Required action / criticism & Owner(s) & Due by & Status & Evidence link / note & Panel status\\
+\midrule
+\endhead
+A1 & Proposal re-defense, 5 Oct 2026 & Complete all promised components. & All & FYP-2 final & Partly & FYP-1 scope is implemented on simulated data and a demo game; video analysis, history/analytics screens, the learned recogniser with automatic board detection, and real-data testing are FYP-2 items. The supervisor accepted this split in the group chat (30 Nov--1 Dec 2026). Traceability: Sec.~\ref{sec:traceability}; plan: Ch.~\ref{ch:fyp2plan}. & \\
+A2 & Proposal re-defense, 5 Oct 2026 & Clarify the database and schema. & Madiha & FYP-1 final & Done & SQLite, one local file per device, with consent and delete (decision \#18). ERD in Fig.~\ref{fig:erd}; code \texttt{store.py}; tests \texttt{test\_store.py}. & \\
+A3 & Proposal re-defense, 5 Oct 2026 & Justify login, or provide a guest mode. & All & FYP-1 final & Done & Guest mode is the default and needs no sign-up; accounts are optional and planned for FYP-2 (Sec.~\ref{sec:data}). & \\
+A4 & Proposal re-defense, 5 Oct 2026 & State the research gap, the plan and the limitations. & All & FYP-1 final & Done & Gap and precedents: Ch.~2 (sources re-verified 5 Dec 2026); limitations: Sec.~\ref{sec:limits}; remaining plan: Ch.~\ref{ch:fyp2plan}. & \\
+A5 & Proposal re-defense, 5 Oct 2026 & Specify external tools and document all claims. & Madiha & FYP-1 final & Done & Tool and AI disclosure (Sec.~\ref{sec:ai-disclosure}, Form~13 in Appendix~\ref{app:form13}); dependencies and licences (Sec.~\ref{sec:deps}); claims we could not verify were removed (Ch.~2). & \\
+A6 & Proposal re-defense, 5 Oct 2026 & Work across camera angles, lighting, board types and piece materials. & Huzaifa & FYP-2 mid & Partly & Not yet demonstrated. Real-data collection (datasets D1--D4) is an FYP-2 item agreed with the supervisor. The first real-phone runs failed to confirm moves (BUG-024): Sec.~\ref{sec:realfail}. & \\
+A7 & Proposal re-defense, 5 Oct 2026 & Handle occlusion using temporal data. & Hiyam & FYP-1 final & Partly & Occlusion is treated as missing evidence and confirmed over a time window; tested on simulated hands only. Real hands are untested (BUG-016). & \\
+A8 & Proposal re-defense, 5 Oct 2026 & Keep latency minimal. & Huzaifa & FYP-2 mid & Partly & Confirmation latency is measured on simulated streams (Sec.~\ref{sec:results}). On a real phone frames reached the server at about 0.8 fps because capture on the phone took about 1.2 s per frame (Sec.~\ref{sec:realfail}); the fix is planned for FYP-2. & \\
+A9 & FYP-1 mid evaluation, 4 Nov 2026 (presentation) & Create a proper iteration plan through the end of the semester and follow it on a weekly basis. & All & FYP-1 final & Partly & Weekly plan versus actual, with the weeks that slipped marked: Sec.~\ref{sec:weekly}, Table~\ref{tab:weekly}; plan documents in \texttt{docs/phases/} and \texttt{docs/WORK\_DIVISION.md}. & \\
+A10 & FYP-1 mid evaluation, 4 Nov 2026 (report) & Make the list of details in the report navigable. & All & FYP-1 final & Done & One contents list placed after the front matter, followed by the lists of figures and tables; every entry is a link, the PDF has bookmarks, and the front matter is listed. & \\
+A11 & FYP-1 mid evaluation, 4 Nov 2026 (report) & Correct the reference formatting. & All & FYP-1 final & Done & All references now have complete bibliographic details in one author--year style; unfinished entries and two unverifiable sources were removed (Ch.~2). & \\
+\bottomrule
+\end{longtable}
+\normalsize
+\end{landscape}
+
+\noindent\textbf{Comments as received.} \emph{Proposal re-defense (5 Oct 2026):} all promised components must be completed; clarify the database
+and schema; explain why sign-up/login is required or provide a guest mode; identify the research gap, state the plan and define the limitations;
+specify the external tools and document all claims; the system should operate across camera angles, lighting conditions, board types and piece
+materials; occlusion should be handled using temporal data; latency should be minimal.
+\emph{FYP-1 mid evaluation (4 Nov 2026):} presentation --- create a proper iteration plan through the end of the semester and follow it on a weekly basis;
+report --- make the list of details in the report navigable, and correct the reference formatting.
