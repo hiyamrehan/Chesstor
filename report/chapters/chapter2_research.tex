@@ -4,43 +4,70 @@ We reviewed (i) peer-reviewed work on physical chess state reconstruction, (ii) 
 (iii) consumer products. For each we recorded the input (single image vs.\ stream), whether temporal or rule
 information is used, the reported accuracy/latency, and its evaluation conditions. The review is ongoing; the novelty
 statement in this chapter will be re-validated before FYP-2.
-\todo{Add search log: databases/queries used, date, inclusion criteria.}
+
+\textbf{Search and verification log.} Candidate works came from the team's reading notes and were located again by web
+search (arXiv, publisher and project pages) using the title or the keywords ``chess'', ``board recognition'', ``piece
+recognition'', ``move recognition'' and ``augmented reality''. \emph{Inclusion criteria:} a system or dataset that recovers
+a physical chess position or move from camera images, with a primary source we could open. \emph{Verification:} every
+figure quoted below was checked against the paper's abstract or publisher page on 5 December 2026; full texts were not
+read, so cells in Table~\ref{tab:compare} that the abstract does not settle say ``not stated'' rather than ``no''. Two items
+from our early notes (a work by ``Wolarz'' and a project called ``Nayan'') could not be found in any primary source, so
+they were \emph{removed} instead of being cited from memory.
 
 \section{Existing Solutions / Products}
 \begin{description}
-\item[Wölflein and Arandjelović] Board-state reconstruction from a single image with a RANSAC-based board
-localiser and two CNNs, plus a large public dataset (roughly 1{,}450 participants and 2.5M frames in our notes). The
-paper reports high per-square accuracy and low error on an unseen chess set \cite{wolflein2021}.
-\todo{Verify exact figures and cite the dataset licence from the paper before submission.}
-\item[Czyżewski et al.] Classical CV plus ML that iteratively processes the image; reported as lighting-resilient with high lattice-point and piece detection rates \cite{czyzewski2020}. \todo{verify numbers.}
-\item[ARChessAnalyzer] A physical-board-to-analysis pipeline with CNN piece segmentation and augmented-reality output; our notes record about 93\% accuracy and a latency of several seconds from live capture to AR \cite{archess}. \todo{verify.}
-\item[Wolarz] Automated chess move recognition \cite{wolarz}. \todo{summarise method and results.}
-\item[Nayan] A tile-based recogniser operating on a live feed \cite{nayan}. \todo{summarise.}
+\item[Wölflein and Arandjelović] Chess recognition in three steps: board localisation (RANSAC-based), occupancy
+classification and piece classification with CNNs, trained on a new dataset of rendered chess positions; code, dataset and
+models are released \citep{wolflein2021}. The authors also point out that approaches which infer each move from the
+previous predicted state cannot recover once one move was predicted wrongly --- the state-integrity problem that this
+project targets. We quote no accuracy figures from this paper.
+\item[Czyżewski et al.] Classical image processing plus machine learning in three iterated sub-steps (straight lines,
+lattice points, board positioning) followed by piece recognition. The abstract reports over 99.5\% accuracy for lattice
+points, 95\% for positioning the board in an image and almost 95\% for piece recognition, and describes the method as
+resistant to lighting conditions and capture angle \citep{czyzewski2020}. It works on single images.
+\item[ARChessAnalyzer] A pipeline from live image capture of a physical game, through board segmentation (traditional
+vision) and piece recognition (a fine-tuned AlexNet CNN), to engine analysis and an augmented-reality overlay in a
+handheld app. The abstract reports 93.45\% accuracy for the whole position-prediction pipeline and 3--4.5\,s from live
+capture to the AR overlay, and shows it is faster than manual entry into an engine \citep{archess}.
+\item[Masouris and van Gemert] End-to-end chess recognition from a single image, with a new real-world dataset of 10{,}800
+images (ChessReD). The authors note that sequential pipelines assume the previously inferred state is correct, so one
+wrong move prediction makes all later states wrong; on their benchmark the reported board-recognition accuracy is 15.26\%,
+which shows how hard real-world recognition still is \citep{masouris2023}.
+\item[Petkov] An undergraduate project that tracks and annotates a game and builds its core on a logical, model-based
+mechanism that uses the rules of chess to disambiguate moves, assuming that every observed move is legal
+\citep{petkov2013}. Rule-based move reasoning is therefore \emph{not} new; this project does not claim it.
 \item[Consumer tools] Manual calculators (e.g.\ Chess Sigma Next Move) require the user to enter the position; post-game recorders (e.g.\ Chessgaze) digitise after play; smart boards provide live capture but cost $\$500+$.
 \end{description}
 
 \section{Comparison of Existing Solutions}
 \begin{longtable}{p{0.2\textwidth}p{0.13\textwidth}p{0.13\textwidth}p{0.14\textwidth}p{0.13\textwidth}p{0.15\textwidth}}
+\caption{Comparison of related work. ``Not stated'' means the abstract or publisher page does not settle the cell; it is not a ``no''. Sources checked 5 December 2026.}\label{tab:compare}\\
 \toprule
 Solution & Live stream & Temporal reasoning & Legal-move constraints & Occlusion study & Needs special hardware\\
 \midrule
-Wölflein \& Arandjelović & No (image) & No & No\todo{verify} & Limited & No\\
-Czyżewski et al. & No (image) & No & No\todo{verify} & Lighting only & No\\
-ARChessAnalyzer & Yes (slow) & \todo{verify} & \todo{verify} & \todo{verify} & No\\
-Nayan & Yes & \todo{verify} & Yes (legal inference) & \todo{verify} & No\\
+\endfirsthead
+\toprule
+Solution & Live stream & Temporal reasoning & Legal-move constraints & Occlusion study & Needs special hardware\\
+\midrule
+\endhead
+Wölflein \& Arandjelović & No (single image) & No (single image) & Not stated & Not stated & No\\
+Czyżewski et al. & No (single image) & No (single image) & Not stated & Not stated (lighting and angle) & No\\
+ARChessAnalyzer & Yes (3--4.5\,s) & Not stated & Not stated & Not stated & No\\
+Masouris \& van Gemert & No (single image) & No (single image) & Not stated & Not stated & No\\
+Petkov (2013) & Not stated & Not stated & Yes (rules disambiguate moves) & Not stated & Not stated\\
 Calculators / recorders & No & No & Partly & n/a & No\\
 Smart boards & Yes & n/a & n/a & n/a & Yes ($\$500+$)\\
-Chesstor (this work) & Yes & Yes & Yes & Evaluated (planned) & No\\
+Chesstor (this work) & Yes & Yes & Yes & Simulated only so far; real boards in FYP-2 & No\\
 \bottomrule
 \end{longtable}
-Cells marked TODO are claims we have not yet verified against the primary sources; they must be completed
-(the committee requires every claim to be specified and documented).
 
 \section{Limitations and Gaps}
 Prior systems are mostly evaluated as \emph{recognition} pipelines on per-image accuracy. What is under-studied, in
 the sources we reviewed, is the \emph{state-integrity} problem in a live game: how often does a wrong or transient
 observation corrupt the tracked game, how well can temporal and rule information prevent that, how quickly does
-the system recover, and what does confirmation cost in latency. Existing live demos also tend to assume controlled
+the system recover, and what does confirmation cost in latency. Rule-based move reasoning has precedent \citep{petkov2013}, so the gap is not ``use the rules of chess'' but the
+\emph{combination} of temporal confirmation, a decision margin, occlusion treated as missing evidence, and a measured
+failure analysis. Existing live demos also tend to assume controlled
 conditions, whereas the committee asks for robustness across angles, lighting, boards and piece materials.
 
 \section{Proposed Solution}

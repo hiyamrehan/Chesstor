@@ -1,0 +1,41 @@
+\chapter{External Tool / API / GenAI Disclosure Sheet (Form 13)}\label{app:form13}
+Updated 5 December 2026 for the FYP-1 final evaluation. This sheet records the contribution boundary: what each external tool did and what the students added.
+Categories as defined in the handbook: \emph{Support} (convenience, no effect on the core idea), \emph{Core-assist} (does part of a core task under student direction),
+\emph{Core-replacement} (does the core task itself). The team classes no tool as core-replacement. The category and student-contribution entries were checked by the three members before signing.
+Section~\ref{sec:ai-disclosure} gives the per-member detail and Section~\ref{sec:deps} the licences.
+
+\begin{landscape}
+\footnotesize
+\begin{longtable}{p{2.8cm}p{3.6cm}p{1.8cm}p{6.6cm}p{6.6cm}}
+\toprule
+Tool / API / model / template & Used in which part? & Category & Student contribution beyond the tool & Validation / risk control\\
+\midrule
+\endfirsthead
+\toprule
+Tool / API / model / template & Used in which part? & Category & Student contribution beyond the tool & Validation / risk control\\
+\midrule
+\endhead
+Claude (Anthropic), chat and coding sessions & First drafts of code, tests, CI configuration, scripts, documentation and report text; proposed patches & Core-assist & The members set the scope and design choices, applied each draft on a branch, ran the tests on their own machines, ran the real-phone and real-board sessions, decided what to defer, and explain and modify their own modules. The assistant collected no data and ran nothing on a real board, camera or phone. & Every change goes through a pull request with passing CI and a review by another member; numbers quoted in the report come from scripts the members ran and can re-run; claims that could not be verified were removed (Chapter~2); a change an owner cannot explain is not accepted.\\
+Figma Make (proof-of-concept UI) & First app shell (the \texttt{.figma/make} folder and \texttt{app/AGENTS.md} in the repository come from it) & Support & Wired the shell to the real API; built the live screen, review, overlay, calibration feedback and phone layout; replaced placeholder data. & Frontend unit tests, end-to-end test against the real API, review of the generated code before use.\\
+Stockfish (UCI engine) & Position analysis after a confirmed move; PGN review & Core-assist (downstream; not claimed as a contribution) & Wrapper (\texttt{engine.py}); analysis is requested only for confirmed states; templated tutor text built from the engine's numbers; no language model decides chess truth. & Engine tests; GPL-3.0 obligations noted (Section~\ref{sec:deps}); the engine is not redistributed in the repository.\\
+python-chess & Legal moves and rules for the hypothesis generator; UCI plumbing & Core-assist & Candidate generation up to two plies, scoring, margin rule, confirmation policy, state machine. & UC-03 to UC-14 tests; GPL-3.0-or-later noted.\\
+OpenCV, NumPy & Geometry, rectification, calibration assist (pattern search, refinement), re-tracking (feature tracking and homography) & Support & Board detection and refinement logic, the grid-alignment search, the re-tracker built from optical flow with a forward--backward check, the occupancy classifier and occlusion mask. & Synthetic-image tests only; \emph{unmeasured on real boards} (BUG-015); first real-board run documented as a failure case (Section~\ref{sec:realfail}).\\
+FastAPI, uvicorn, React, Vite, Tailwind CSS, Capacitor, SQLite, Vitest, pytest, ruff & Service, web and Android app, local store, test and lint tooling & Support & Application code, schema, consent and delete logic, tests. & Tests and CI; consent-first store with no raw frames.\\
+GitHub and GitHub Actions & Version control, CI/CD & Support & Workflow files, regression gate with frozen seeds, coverage gate. & Protected \texttt{main}, review rule, CI must pass.\\
+FAST-NUCES LaTeX template & Report layout & Support & Content of all chapters; contents and lists placed after the front matter. & Compiled and checked before submission.\\
+Roboflow Chess Pieces dataset; W\"olflein--Arandjelovi\'c dataset & Candidate training data for FYP-2 & Not used yet & None yet. & Licences recorded; the second dataset's licence is unconfirmed, so it is not used or redistributed until confirmed (Section~\ref{sec:deps}).\\
+\bottomrule
+\end{longtable}
+\normalsize
+\end{landscape}
+
+\noindent\textbf{Student declaration.} We confirm that the above disclosure is accurate to the best of our knowledge. Hiding core tool, API or GenAI use may lead to mark deduction, re-defense, re-scoping or academic integrity action.
+
+\medskip
+\begin{tabular}{p{0.38\textwidth}p{0.30\textwidth}p{0.18\textwidth}}
+\toprule Member & Signature & Date\\ \midrule
+Member 1: Hiyam Rehan (23I-0039) & & \\[1.2em]
+Member 2: Huzaifa Mohammed (23I-0608) & & \\[1.2em]
+Member 3: Madiha Shazad (23I-0784) & & \\[0.4em]
+\bottomrule
+\end{tabular}

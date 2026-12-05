@@ -8,7 +8,7 @@
 \usepackage{sectsty}
 \usepackage{tikz-uml}
 \usepackage{titlesec}
-\usepackage{booktabs,longtable,array,xcolor,multirow,caption}
+\usepackage{booktabs,longtable,array,xcolor,multirow,caption,pdflscape}
 \newcommand{\projecttitle}{Chesstor: Real-Time Physical Chess Tutor Using Computer Vision}
 \newcommand{\studentone}{Hiyam Rehan (23I-0039)}
 \newcommand{\studenttwo}{Huzaifa Mohammed (23I-0608)}
@@ -25,7 +25,7 @@
 \department{FAST School of Computing}
 \faculty{Computer Science}
 \degreeyear{2026}
-\degreemonth{October}
+\degreemonth{December}
 \degreename{Computer Science}
 \campuscity{Islamabad}
 \authorone{Hiyam Rehan}{23I-0039}
@@ -37,7 +37,7 @@
 \directorname{Dr. Director of the Campus}
 \hodname{Dr. Head of Computer Science Department}
 \fypcoordinatorname{Name of FYP Coordinator}
-\title{Chesstor: Real-Time Physical Chess Tutor Using Computer Vision}
+\title{Chesstor: Real-Time Physical Chess Tutor Using Computer Vision\\[0.2cm]{\fontsize{14}{14}\selectfont FYP-1 Final Report --- Version 2.0}}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -52,7 +52,7 @@
 %Briefly state the (1) research problem, (2) methodology, (3) key results, and (4) conclusion. Generally, abstracts are between 150 and 200 words–roughly 10-15 sentences.
 %\end{abstract}
 
-\cleardoublepage
+\clearpage
 \pagenumbering{roman}
 \input{chapters/01_students_submission}
 \input{chapters/02_anti_plagiarism}
@@ -60,8 +60,14 @@
 \input{chapters/04_abstract}
 \input{chapters/05_acknowledgments}
 \input{chapters/06_executive_summary}
+\cleardoublepage
+\phantomsection\addcontentsline{toc}{chapter}{Contents}
 \tableofcontents
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{List of Figures}
 \listoffigures
+\clearpage
+\phantomsection\addcontentsline{toc}{chapter}{List of Tables}
 \listoftables
 \input{chapters/07_abbreviations}
 
@@ -72,7 +78,7 @@
 \input{chapters/chapter3_iteration_plan}
 \input{chapters/chapter4_requirements}
 \input{chapters/chapter5_design}
-\input{chapters/chapter6_iteration1}
+\input{chapters/chapter6_iteration2}
 \input{chapters/chapter8_testing}
 \input{chapters/chapter9_development_evidence}
 \input{chapters/chapter10_fyp2_plan}
@@ -80,6 +86,7 @@
 
 \appendix
 \input{chapters/appendix_action_register}
+\input{chapters/appendix_form13}
 \input{chapters/appendix_requirements}
 \input{chapters/appendix_test_cases}
 \input{chapters/appendix_repository}
