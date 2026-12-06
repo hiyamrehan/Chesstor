@@ -46,7 +46,7 @@ feedback text (\texttt{tutor.py}), the SQLite game store (\texttt{store.py}), th
 the licence table and licence note, and the wording of messages to the supervisor. &
 Applied each draft on a branch, ran the tests (and the timing script with Stockfish) on her own machine, opened the
 pull requests, and keeps responsibility for explaining these modules.
-\todo{Madiha: add one or two concrete things you checked, changed or rejected, and any part of your modules you wrote without the assistant.}\\
+For example, the Stockfish tests were skipped until I set \texttt{CHESSTOR\_STOCKFISH} and the PATH, so I fixed the setup and re-ran them; Ruff line-length errors (limit 110) were corrected before merging; a diagram that failed to compile on underscores was redone in plain TikZ; and statements I could not verify from the repository, such as test counts and supervisor decisions, were removed or marked as pending. I also used the assistant to learn the Git and GitHub workflow.\\
 Hiyam Rehan &
 \todo{Hiyam: list what the assistant drafted in your modules (state tracking, evaluation, replay, re-tracking, UI changes).} &
 \todo{Hiyam: describe what you checked and changed.}\\
