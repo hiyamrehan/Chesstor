@@ -1,0 +1,35 @@
+// Tracker session state machine: exactly the transitions in tracker.ALLOWED (Chapter 5). Build: build.ps1
+digraph states {
+  graph [rankdir=TB, fontname="serif", nodesep=0.5, ranksep=0.45];
+  node  [fontname="serif", fontsize=11, shape=box, style=rounded, width=1.6];
+  edge  [fontname="serif", fontsize=9, arrowsize=0.7];
+
+  start [shape=circle, style=filled, fillcolor=black, label="", width=0.18];
+  IDLE; CALIBRATING; INITIALIZING;
+  TRACKING [penwidth=2];
+  TRANSITION; CONFIRMING; UNCERTAIN; LOST_BOARD; MANUAL_CORRECTION; ENDED;
+
+  start -> IDLE;
+  IDLE -> CALIBRATING [label=" four corners\n + frame"];
+  CALIBRATING -> INITIALIZING [label=" start position\n found (>= 60/64)"];
+  INITIALIZING -> TRACKING [label=" initial state\n accepted"];
+  INITIALIZING -> MANUAL_CORRECTION;
+  TRACKING -> TRANSITION [label=" >= 2 confident\n changed squares"];
+  TRANSITION -> CONFIRMING [label=" window stable\n (8 frames, >= 0.4 s)"];
+  TRANSITION -> UNCERTAIN [label=" no stable window\n in 6 s"];
+  TRANSITION -> TRACKING [label=" user corrects\n (abandon)"];
+  CONFIRMING -> TRACKING [label=" commit: best legal\n hypothesis wins by margin\n / no move: transient"];
+  CONFIRMING -> UNCERTAIN [label=" unsure"];
+  CONFIRMING -> MANUAL_CORRECTION [style=dashed, color=gray50, label=" allowed,\n not used yet", fontcolor=gray40];
+  UNCERTAIN -> CONFIRMING [label=" stable again"];
+  UNCERTAIN -> TRACKING [label=" resolved"];
+  UNCERTAIN -> MANUAL_CORRECTION [label=" unresolved\n for 8 s"];
+  TRACKING -> LOST_BOARD [label=" board lost\n (no trigger yet,\n BUG-007)"];
+  LOST_BOARD -> CALIBRATING [label=" re-calibrate"];
+  LOST_BOARD -> TRACKING [label=" board recovered"];
+  TRACKING -> MANUAL_CORRECTION [label=" user corrects"];
+  MANUAL_CORRECTION -> TRACKING [label=" corrected board =\n new trusted anchor"];
+  TRACKING -> ENDED [label=" end session"];
+  MANUAL_CORRECTION -> ENDED;
+  ENDED -> IDLE [label=" new session"];
+}

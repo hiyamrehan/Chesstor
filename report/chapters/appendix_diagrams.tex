@@ -1,2 +1,10 @@
-\chapter{Additional Design Diagrams}
-Include large or supplementary diagrams referenced in the main report.
+\chapter{Additional Design Diagrams}\label{app:diagrams}
+All diagrams in this report are generated from text sources in \texttt{report/figures/src/} with Graphviz
+(\texttt{build.ps1}), so they can be updated with the code.
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth,height=0.88\textheight,keepaspectratio]{figures/classes.pdf}
+\caption{UML class diagram of the FYP-1 implementation (main members only; file names are relative to
+\texttt{src/chesstor/}). Filled diamond: composition; hollow diamond: aggregation; dashed arrow: uses or creates.
+Source: \texttt{report/figures/src/classes.py}.}\label{fig:classes}
+\end{figure}

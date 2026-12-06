@@ -1,0 +1,68 @@
+// System architecture as built in FYP-1 (Chapter 5). Build: build.ps1 (needs Graphviz).
+digraph architecture {
+  graph [rankdir=TB, fontname="serif", nodesep=0.25, ranksep=0.35, compound=true, newrank=true];
+  node  [fontname="serif", fontsize=11, shape=box, style="rounded,filled", fillcolor=white];
+  edge  [fontname="serif", fontsize=9, arrowsize=0.7];
+
+  subgraph cluster_phone {
+    label="Presentation tier: phone app (React + Capacitor, guest mode)"; labeljust=l; style="rounded,filled";
+    fillcolor="#eef3fa";
+    cam   [label="Camera\n(getUserMedia)"];
+    live  [label="Live screen\ncalibration assist, frame upload"];
+    ovl   [label="AR overlay\nstatus, arrows, evaluation chip"];
+    rev   [label="PGN review screen"];
+    { rank=same; cam; live; ovl; rev; }
+    cam -> live;
+    live -> ovl [label="snapshot"];
+  }
+
+  subgraph cluster_server {
+    label="Edge tier: Chesstor service on the player's laptop (Python, FastAPI)"; labeljust=l;
+    style="rounded,filled"; fillcolor="#f3f3f3";
+    api [label="HTTP API (api/app.py)\nsessions, frame, calibrate, detect, manual, analyze/pgn"];
+
+    subgraph cluster_vision {
+      label="Vision (vision/)"; labeljust=l; style=rounded;
+      det  [label="Calibration assist\ndetect.py"];
+      rt   [label="Re-tracking\nretrack.py (optical flow + RANSAC)"];
+      geo  [label="Rectify + 64 crops\ngeometry.py"];
+      q    [label="Quality gate +\nocclusion mask\nframe.py"];
+      occ  [label="Square observer\noccupancy.py\n(empty / white / black)"];
+      rt -> geo -> q -> occ;
+    }
+
+    subgraph cluster_core {
+      label="Core"; labeljust=l; style=rounded;
+      trk  [label="Tracker (tracker.py)\ntemporal buffer, state machine,\nconfirmation policy"];
+      cand [label="Legal hypotheses\ncandidates.py (python-chess)"];
+      trk -> cand [dir=both, arrowtail=none, label=" rank"];
+    }
+
+    eng  [label="Engine service\nengine_service.py"];
+    ana  [label="PGN review + move tags\nanalysis.py, tutor.py"];
+    store[label="Local game store\nstore.py (SQLite,\nconsent, delete)", style="rounded,dashed,filled"];
+    trace[label="Opt-in trace\ntrace.py (no pixels)", style="rounded,dashed,filled"];
+
+    api -> rt [label=" frame (in memory)"];
+    api -> det [label=" taps"];
+    occ -> trk [label=" ObservationFrame"];
+    trk -> eng [label=" confirmed\n state only"];
+    api -> ana;
+    ana -> eng;
+    api -> store [style=dashed, arrowhead=none];
+    trk -> trace [style=dashed, arrowhead=none];
+  }
+
+  sf [label="Stockfish\n(separate process, GPL-3.0)", shape=box3d, style=filled, fillcolor=white];
+  eng -> sf [label=" UCI"];
+
+  subgraph cluster_cloud {
+    label="Cloud tier (FYP-2, optional sign-in)"; labeljust=l; style="rounded,dashed"; fontcolor="#555555";
+    cloud [label="Account + backup of\nmoves / FEN only", style="rounded,dashed", fontcolor="#555555"];
+  }
+
+  live -> api [label=" JPEG frame + time\n (local Wi-Fi)", lhead=cluster_server];
+  rev  -> api [label=" PGN"];
+  api  -> live [label=" trusted state, moves,\n engine lines", style=dashed];
+  store -> cloud [style=dotted, arrowhead=none, label=" opt-in only"];
+}

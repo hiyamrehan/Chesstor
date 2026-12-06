@@ -122,6 +122,11 @@ happy path, a poster, and a report that matches the real system. Everything in P
    write the AI and tool disclosure honestly (a missing disclosure scores 0); write the FYP-2 evaluation plan (`docs/EVALUATION.md` has most of it).
 4. Formally revise the scope with the supervisor: video analysis, database wiring and the learned recogniser as FYP-2 items. Do not leave it silent.
 5. One rehearsal of the 15-minute demo; no module owner reads from the code.
+6. Report status 2026-12-06 (branch `report/fyp1-diagrams`): use-case, architecture, class, state and UC-04 sequence diagrams and
+   the FYP-2 Gantt are generated from text in `report/figures/src/` (`build.ps1`, Graphviz); the four detailed use-case tables are in
+   Ch. 4; Ch. 10 and the conclusion follow the supervisor-approved split. **Not compiled locally (no LaTeX here): build on Overleaf
+   and upload `report/figures/`.** Still open: Ch. 9 todos (Hiyam/Huzaifa contribution and AI-use rows, repo screenshots, tags);
+   tutor feedback and the game store are not yet connected to the app (Ch. 5 says so; update it when they are).
 
 ## 6. Paperwork still owed (not yet written into the repo)
 - `docs/DECISIONS.md` (last entry is #18): P4-T1 pulled forward and the frozen `Live.tsx` edit (owner approval); the history rewrite of
@@ -170,3 +175,4 @@ and modify their modules in the defence. Frozen shared files (`Live.tsx`, `api.t
 | 2026-11-21 | Hiyam + assistant | state after P0-T4 |
 | 2026-11-29 | Huzaifa + assistant | rewritten for `main` 53870a6: new modules, history rewrite, re-measured checks (2a), FYP-1 Final list, owed paperwork |
 | 2026-11-29 | Hiyam + assistant | added 1a (responsive UI / full-screen camera change, untested) |
+| 2026-12-06 | Hiyam + assistant | section 5 item 6: report diagrams, use-case tables, Ch. 10 rewrite |
