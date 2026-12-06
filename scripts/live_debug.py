@@ -5,6 +5,7 @@ Runs the normal Chesstor server, unchanged, with a per-frame trace around the tr
 
     python scripts/live_debug.py                  # same defaults as `chesstor serve` (port 8000)
     python scripts/live_debug.py --port 8000 --static app/dist --csv live_trace.csv
+    python scripts/live_debug.py --host 0.0.0.0     # needed for a PHONE (127.0.0.1 = this laptop only)
 
 What it prints (one line about every 2 s, plus one line whenever the tracker state changes):
     fps       frames per second that actually reach the tracker (server clock). The tracker needs 8 frames
@@ -87,9 +88,9 @@ def install(csv_path: str, report_every: float = 2.0) -> dict:
     from chesstor.api.sessions import LiveSession
     orig_pf = LiveSession.process_frame
 
-    def process_frame(self, img, t=None):
+    def process_frame(self, img, t=None, **kwargs):          # pass through e.g. timing= from the API
         a = time.perf_counter()
-        out = orig_pf(self, img, t)
+        out = orig_pf(self, img, t, **kwargs)
         st["proc_ms"] = (time.perf_counter() - a) * 1000
         return out
 
