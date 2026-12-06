@@ -44,9 +44,6 @@ API tests also cover the camera pipeline on synthetic phone views, including a b
 moment the piece is placed. Each condition uses 10 random games of 30 plies or 18 curated special-move games.
 Table~\ref{tab:sim} gives the full results.
 {\small\input{tables/results}}
-\captionof{table}{Ablation on simulated streams. Move acc. = fraction of ground-truth moves confirmed correctly in
-their window; False conf./100 = spurious or wrong confirmations per 100 moves; Desync = fraction of games ending with
-a wrong board (after oracle manual corrections, which are also counted separately in the JSON).}\label{tab:sim}
 
 \textbf{Observations.} (1) Frame-only B1 is unusable under hand occlusion (move accuracy 0.07--0.19). (2) Temporal
 confirmation alone (B2) is already strong when errors are independent, but it cannot represent castling, en passant
