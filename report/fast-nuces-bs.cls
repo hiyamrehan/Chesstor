@@ -12,7 +12,7 @@
 
 \DeclareOption*{\PassOptionsToClass{\CurrentOption}{book}}
 \ProcessOptions\relax
-\LoadClass[12pt, a4paper]{book}
+\LoadClass[12pt, a4paper, openany]{book}
 
 
 \RequirePackage{amssymb, amsmath, amsthm, amstext}
@@ -215,7 +215,7 @@
 		}{\fontsize{16}{16}\selectfont\@sessionduration}\par
 		\vspace{0.75cm}
 		\ifx\@cosupervisor\undefined
-			\vspace{2.5cm}
+			\vspace{1.6cm}
 			\par{\fontsize{14}{14}\selectfont Supervised by}\\~\\
 			{\fontsize{19}{19}\selectfont \@supervisor}\par
 		\else
@@ -252,13 +252,8 @@
 
 
 	
-\tableofcontents
-		\clearpage
-\listoffigures
-		\clearpage
-\listoftables
-\pagenumbering{arabic}
-\setcounter{page}{0}	
+% Contents, list of figures and list of tables are placed in main.tex, after the front matter (FYP-1 Final v2.0).
+
 
 
 	
