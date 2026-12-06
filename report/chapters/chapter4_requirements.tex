@@ -23,10 +23,101 @@ UC-17 & Upload PGN / video & Game analysed and stored\\
 \end{longtable}
 
 \section{Use Case Diagram}
-\todo{Draw UML use-case diagram (actors: Player, Coach; system: Chesstor; external: Stockfish) with tikz-uml or a drawing tool and place in \texttt{figures/}.}
+Figure~\ref{fig:usecase} shows the actors and use cases. The \emph{Player} plays on the physical board with the phone;
+the \emph{Coach} reviews finished games. UC-05 to UC-08 are special kinds of move that extend UC-04; UC-09 to UC-11 are
+disturbances while the board is watched; an ambiguous observation or an illegal move ends in manual correction.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/usecase.pdf}
+\caption{UML use-case diagram. *Video upload is part of UC-17 but moved to FYP-2; PGN upload is implemented.
+Diagram source: \texttt{report/figures/src/usecase.dot}.}\label{fig:usecase}
+\end{figure}
 
 \section{Detailed Use Cases}
-Detailed flows for UC-04, UC-09, UC-13 and UC-14 are in Appendix~B. \todo{Write the four detailed use-case tables (preconditions, main flow, alternate flow, postcondition).}
+The four use cases below carry the project's main claim (a move is confirmed once, and the trusted board never changes on
+evidence it cannot explain). The flows describe what the implementation does; the thresholds are the frozen defaults in
+\texttt{configs/default.yaml}. All four pass their tests on simulated input; on a real board UC-04 does not yet complete
+(Section~\ref{sec:realfail}).
+
+\newcommand{\uctable}[8]{%
+{\small
+\begin{longtable}{p{0.2\textwidth}p{0.72\textwidth}}
+\caption{#1: #2}\\
+\toprule
+\endfirsthead
+\toprule
+\endhead
+\bottomrule
+\endfoot
+Actor & #3\\ \midrule
+Preconditions & #4\\ \midrule
+Trigger & #5\\ \midrule
+Main flow & #6\\ \midrule
+Alternate flows & #7\\ \midrule
+Postcondition and evidence & #8\\
+\end{longtable}}}
+
+\uctable{UC-04}{Player moves a piece}{Player}
+{Board calibrated; tracker in TRACKING; the trusted board equals the physical position.}
+{The player lifts a piece and puts it on another square.}
+{\begin{enumerate}\setlength\itemsep{0pt}
+\item The app sends camera frames to the service (\texttt{POST /api/sessions/\{id\}/frame}).
+\item Each frame is re-tracked, rectified and classified per square (empty, white, black); squares hidden by the hand are marked
+\emph{unknown}, and frames with quality $Q<0.5$ or more than half the board hidden are dropped.
+\item When at least 2 visible squares differ from the trusted board with confidence $\geq 0.70$, the tracker enters TRANSITION.
+\item When the last 8 frames (at least 0.4\,s) agree, it enters CONFIRMING and scores every legal move (one or two plies)
+against the evidence.
+\item The best move beats the runner-up by the required margin: it is committed once, the trusted board and move list are
+updated and the tracker returns to TRACKING.
+\item Stockfish analyses the new confirmed position; the app shows the move, the evaluation and arrows for the next move.
+\end{enumerate}}
+{\textbf{4a} The change disappears (the piece was put back): ``no move'', back to TRACKING, nothing changes.
+\textbf{3a} No stable window within 6\,s: UNCERTAIN. \textbf{5a} No move wins by the margin: UNCERTAIN, re-checked on every
+frame; still unresolved after 8\,s: MANUAL\_CORRECTION (UC-14).}
+{Exactly one legal move is added, or the trusted board is unchanged. Tests: \texttt{test\_\allowbreak uc04\_\allowbreak pawn\_\allowbreak move\_\allowbreak confirmed\_\allowbreak exactly\_\allowbreak once},
+\texttt{test\_\allowbreak uc05}--\texttt{uc08}.}
+
+\uctable{UC-09}{Hand occlusion}{Player}
+{Tracker in TRACKING, TRANSITION or UNCERTAIN.}
+{The player's hand or arm covers part of the board.}
+{\begin{enumerate}\setlength\itemsep{0pt}
+\item For every square the occlusion mask compares the colour of the square's border ring with the typical ring of squares of
+the same colour (no skin-colour model) and marks squares that differ as not visible.
+\item Hidden squares count as unknown, never as empty, so they cannot start a TRANSITION or support a move.
+\item A frame with more than half of the board hidden is dropped and counted.
+\item When the hand leaves, the visible evidence is used again; if a piece was moved, UC-04 confirms it once the board is stable.
+\end{enumerate}}
+{\textbf{2a} The hand covers a square that really changed: the move is confirmed only after the hand has left and the window is
+stable.}
+{No move is committed while the evidence is hidden. Tests: \texttt{test\_\allowbreak uc09\_\allowbreak hand\_\allowbreak hover\_\allowbreak causes\_\allowbreak no\_\allowbreak false\_\allowbreak move},
+\texttt{test\_\allowbreak fully\_\allowbreak occluded\_\allowbreak frames\_\allowbreak commit\_\allowbreak nothing} (synthetic hands only).}
+
+\uctable{UC-13}{Illegal physical move}{Player}
+{Tracker in TRACKING.}
+{The player makes a move that is not legal in the trusted position (for example leaves the king in check).}
+{\begin{enumerate}\setlength\itemsep{0pt}
+\item The changed squares start a TRANSITION; once stable the tracker enters CONFIRMING.
+\item Only legal moves are scored, so no hypothesis explains the board by the required margin; the tracker enters UNCERTAIN.
+\item The app shows ``Not sure, suggestions paused'' and hides the engine arrows.
+\item The player undoes the move: the board matches the trusted position again and the tracker returns to TRACKING.
+\end{enumerate}}
+{\textbf{4a} The board is not restored within 8\,s: MANUAL\_CORRECTION; the app asks the player to restore the board (UC-14).}
+{The trusted board, move list and engine advice are unchanged. Tests:
+\texttt{test\_\allowbreak uc13\_\allowbreak illegal\_\allowbreak physical\_\allowbreak move\_\allowbreak preserves\_\allowbreak trusted\_\allowbreak state},
+\texttt{test\_\allowbreak uc13\_\allowbreak unresolved\_\allowbreak conflict\_\allowbreak escalates\_\allowbreak to\_\allowbreak manual\_\allowbreak correction}.}
+
+\uctable{UC-14}{Manual correction}{Player}
+{Session calibrated; tracker in MANUAL\_CORRECTION, UNCERTAIN, TRANSITION or TRACKING.}
+{The app shows ``Restore the board'', or the player chooses to correct the position.}
+{\begin{enumerate}\setlength\itemsep{0pt}
+\item The player puts the pieces back to the position shown and confirms (optionally the app sends a corrected FEN).
+\item The app calls \texttt{POST /api/sessions/\{id\}/manual}.
+\item The service checks the position is valid, replaces the trusted board, clears the frame buffer and returns to TRACKING.
+\item Stockfish analyses the new anchor and tracking continues from it.
+\end{enumerate}}
+{\textbf{3a} The FEN is not a valid position: the request is rejected and the trusted board is unchanged.}
+{The corrected board is the new trusted anchor and the next move is tracked. Tests:
+\texttt{test\_\allowbreak uc14\_\allowbreak manual\_\allowbreak correction\_\allowbreak then\_\allowbreak tracking\_\allowbreak continues}, \texttt{test\_\allowbreak manual\_\allowbreak correction\_\allowbreak endpoint}.}
 
 \section{Functional Requirements}
 \subsection{Module 1: Vision and Board Reconstruction}
@@ -83,7 +174,7 @@ Status as measured on the repository at the time of writing. \textbf{Done (sim.)
 tests on simulated or synthetic input; \emph{nothing in this table has yet been demonstrated on a real board, real
 phone or real hands}. \textbf{Partial} means part of the requirement works or a stated limitation remains.
 \textbf{Pending} means not yet implemented or not yet measured. \textbf{FYP-2} means formally moved to the next
-semester (proposed scope revision, to be confirmed with the supervisor). File names are relative to \texttt{src/chesstor/}
+semester (scope split agreed with the supervisor). File names are relative to \texttt{src/chesstor/}
 unless they start with \texttt{app/} or \texttt{tests/}.
 {\footnotesize
 \begin{longtable}{p{0.09\textwidth}p{0.11\textwidth}p{0.27\textwidth}p{0.40\textwidth}}
@@ -106,7 +197,7 @@ FR-3.1 & Done (sim.) & \texttt{engine.py}, \texttt{api/\allowbreak engine\_\allo
 FR-3.2 & Done (sim.) & \texttt{tutor.py} (\texttt{tag\_\allowbreak for}), \texttt{api/\allowbreak analysis.py} & \texttt{test\_\allowbreak tutor.py} (33 tests), \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}. Four classes are implemented (Best, Good, Mistake, Blunder), more than the three named in the requirement; the wording of FR-3.2 should be updated. Feedback text is templated from engine numbers only.\\
 FR-4.1a & Partial & Live view with overlay: \texttt{app/\allowbreak src/\allowbreak Live.tsx}, \texttt{app/\allowbreak src/\allowbreak overlay/\allowbreak } & Overlay and app tests in \texttt{app/\allowbreak } (\texttt{npm test}), \texttt{test\_\allowbreak overlay\_\allowbreak geometry.py}. Runs on a simulated feed; never shown on a real phone camera (BUG-014).\\
 FR-4.1b & Done (sim.) & PGN upload and review: \texttt{POST /\allowbreak api/\allowbreak analyze/\allowbreak pgn}, \texttt{api/\allowbreak analysis.py}, \texttt{app/\allowbreak src/\allowbreak Review.tsx} & \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}, \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak reports\_\allowbreak truncation}, \texttt{test\_\allowbreak pgn\_\allowbreak endpoint\_\allowbreak validation}. Timing: \texttt{scripts/\allowbreak time\_\allowbreak review.py} (about 0.12 s per ply at 120 ms per position).\\
-FR-4.1c & FYP-2 & \texttt{POST /\allowbreak api/\allowbreak analyze/\allowbreak video} returns 501 & \texttt{test\_\allowbreak api\_\allowbreak video\_\allowbreak analysis\_\allowbreak is\_\allowbreak not\_\allowbreak implemented\_\allowbreak yet}. Proposed for FYP-2 (needs automatic board detection on real video); to be confirmed with the supervisor.\\
+FR-4.1c & FYP-2 & \texttt{POST /\allowbreak api/\allowbreak analyze/\allowbreak video} returns 501 & \texttt{test\_\allowbreak api\_\allowbreak video\_\allowbreak analysis\_\allowbreak is\_\allowbreak not\_\allowbreak implemented\_\allowbreak yet}. Moved to FYP-2 with the supervisor's agreement (needs automatic board detection on real video).\\
 FR-4.1d & Partial & \texttt{store.py} (SQLite, consent-gated, delete one or all) & \texttt{test\_\allowbreak store.py} (12 tests). Not yet wired into the API or the app; history screen is pending.\\
 FR-4.1e & Pending & Analytics screen shows sample data (BUG-019) & Analytics from stored games is not implemented; planned for FYP-2 (P6-T3).\\
 FR-4.2 & Partial & Guest button in \texttt{app/\allowbreak src/\allowbreak App.tsx}; \texttt{store.py} stores nothing without consent & \texttt{test\_\allowbreak nothing\_\allowbreak is\_\allowbreak saved\_\allowbreak without\_\allowbreak consent}, \texttt{test\_\allowbreak no\_\allowbreak column\_\allowbreak can\_\allowbreak hold\_\allowbreak raw\_\allowbreak images}. Optional sign-in is not implemented.\\
@@ -147,7 +238,7 @@ UC-13 & Done (sim.) & Illegal physical move & \texttt{test\_\allowbreak uc13\_\a
 UC-14 & Done (sim.) & Manual correction & \texttt{test\_\allowbreak uc14\_\allowbreak manual\_\allowbreak correction\_\allowbreak then\_\allowbreak tracking\_\allowbreak continues}\\
 UC-15 & Pending & Long session (30--60 min) & Not run (see NFR-R3)\\
 UC-16 & Done (sim.) & Engine analysis & \texttt{test\_\allowbreak engine\_\allowbreak lines\_\allowbreak are\_\allowbreak attached\_\allowbreak after\_\allowbreak confirmation} (needs Stockfish)\\
-UC-17 & Partial & Upload PGN / video & PGN: \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}. Video: proposed for FYP-2. Storing the game: \texttt{store.py}, not yet wired\\
+UC-17 & Partial & Upload PGN / video & PGN: \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder}. Video: FYP-2. Storing the game: \texttt{store.py}, not yet wired\\
 \bottomrule
 \end{longtable}
 }

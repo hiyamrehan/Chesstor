@@ -6,21 +6,30 @@ per-square observation $\to$ temporal buffer $\to$ legal-hypothesis scoring $\to
 state $\to$ FEN/history $\to$ Stockfish $\to$ overlay and logs. The proposal's four-tier architecture
 (presentation, edge, cloud application, data/analytics) is retained, with the privacy rule that only FEN and moves,
 never video, cross the device boundary.
-\todo{Insert architecture diagram figure (redraw the proposal diagram, updated for guest mode).}
+Figure~\ref{fig:arch} shows the architecture as built in FYP-1. In guest mode the phone app sends camera frames over the
+local Wi-Fi to the Chesstor service on the player's own laptop, which processes them in memory and returns the trusted state;
+the cloud tier is optional and is not built.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/architecture.pdf}
+\caption{System architecture as built in FYP-1. Dashed boxes are optional parts: the opt-in trace (derived numbers only) and
+the local game store. The cloud tier is planned for FYP-2 and would receive moves and FEN only, never video.
+Source: \texttt{report/figures/src/architecture.dot}.}\label{fig:arch}
+\end{figure}
 
 \section{Architectural Components}
 \begin{longtable}{p{0.22\textwidth}p{0.45\textwidth}p{0.2\textwidth}}
 \toprule Component & Responsibility & Status\\ \midrule
-Camera handler (app) & Browser/WebView camera, frame upload & Done; tested with synthetic images only\\
+Camera handler (app) & Browser/WebView camera, frame upload & Done; run on a real phone\\
 API service & Sessions, frames, calibration, manual correction, PGN review & Done (FastAPI)\\
-App (React + Capacitor) & Guest login, live tracking, upload, results & POC UI wired; phone build untested\\
-Board detector & Corners, orientation, homography & Manual corners done; auto planned\\
-Observer & Per-square occupancy/colour probabilities & Classical baseline done\\
+App (React + Capacitor) & Guest mode, live tracking with overlay, PGN review & Done; installed and run on a real phone\\
+Board detector & Corners, orientation, homography, re-tracking & Calibration assist and re-tracking done; learned detector FYP-2\\
+Observer & Per-square occupancy/colour probabilities & Classical baseline done; misreads on a real board (BUG-024)\\
 Tracker (core) & Buffer, hypotheses, confirmation, state machine & Done\\
-Engine service & Stockfish on confirmed states & Wrapper done\\
-Tutor & Move classification, explanation text & Planned\\
-Data service & Games, moves, analysis, optional accounts & Designed\\
-Evaluation harness & Simulator, baselines, metrics & Done\\
+Engine service & Stockfish on confirmed states & Done\\
+Tutor & Move classification, explanation text & Done (\texttt{tutor.py}); move tags used in PGN review\\
+Data service & Games, moves, analysis, consent, delete & Local store done (\texttt{store.py}), not yet connected to the app; cloud accounts FYP-2\\
+Evaluation harness & Simulator, baselines, metrics, replay, trace & Done\\
 \bottomrule
 \end{longtable}
 
@@ -61,7 +70,9 @@ was added for recovery; (3) the baselines B1--B3 were made explicit ablation swi
 \section{Domain Model}
 Entities: \emph{Session}, \emph{TrustedState} (board, side to move, castling/en-passant rights), \emph{ObservationFrame},
 \emph{Hypothesis} (0--2 plies, predicted square labels), \emph{Commit} (moves, SAN, score, margin), \emph{Event} (state
-transitions), \emph{EngineResult}. \todo{Insert class diagram.}
+transitions), \emph{EngineResult}. Figure~\ref{fig:classes} in Appendix~\ref{app:diagrams} is the class
+diagram of the implementation: \texttt{LiveSession} owns one \texttt{Tracker} and, after calibration, the square observer
+and the re-tracker; only the tracker changes the trusted board.
 
 \section{Data Design}\label{sec:data}
 \textbf{Why accounts?} Live tracking and analysis of a single game need no account. An account is justified only
@@ -122,4 +133,19 @@ LOST\_BOARD, MANUAL\_CORRECTION, ENDED) is implemented with an explicit allowed-
 transitions raise errors and are unit-tested. The confirmation policy: a change enters TRANSITION; when the
 window is stable the decision is \emph{commit} (best hypothesis wins by margin), \emph{no move} (transient), or
 \emph{unsure} (UNCERTAIN, re-evaluated each frame, escalating to MANUAL\_CORRECTION after a timeout).
-\todo{Insert state diagram and a sequence diagram for UC-04.}
+Figure~\ref{fig:states} draws every transition in the allowed-transition table, and Figure~\ref{fig:seq04} shows how one
+move (UC-04) travels from the camera to the overlay.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/state_machine.pdf}
+\caption{Session state machine (\texttt{tracker.ALLOWED}). Timings are the frozen defaults. The grey dashed transition is
+allowed by the table but not used by the current logic; nothing triggers \texttt{LOST\_BOARD} yet (BUG-007).
+Source: \texttt{report/figures/src/state\_machine.dot}.}\label{fig:states}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/sequence_uc04.pdf}
+\caption{Sequence diagram for UC-04 (player moves a piece), as implemented. The engine runs in a background thread, so its
+lines reach the app with a later frame. On the test phone frames arrived about once a second (Section~\ref{sec:realfail}).
+Source: \texttt{report/figures/src/sequence\_uc04.py}.}\label{fig:seq04}
+\end{figure}

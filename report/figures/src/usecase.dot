@@ -1,0 +1,59 @@
+// UML use-case diagram (Chapter 4). Build: build.ps1 (needs Graphviz). actor.png comes from make_actor.py.
+digraph usecase {
+  graph [rankdir=LR, fontname="serif", nodesep=0.12, ranksep=0.7, newrank=true, splines=true];
+  node  [fontname="serif", fontsize=12];
+  edge  [fontname="serif", fontsize=9, arrowhead=none];
+
+  player [label="Player", shape=none, image="actor.png", imagescale=true, fixedsize=true, width=0.5,
+          height=1.0, labelloc=b];
+  coach  [label="Coach", shape=none, image="actor.png", imagescale=true, fixedsize=true, width=0.5,
+          height=1.0, labelloc=b];
+  sf     [label="«external system»\nStockfish", shape=box];
+
+  subgraph cluster_sys {
+    label="Chesstor"; labeljust=l; fontsize=14; style=rounded; margin=12;
+    node [shape=ellipse, width=2.4, height=0.42];
+    // column 1: what the user does
+    uc01 [label="UC-01 Calibrate board"];
+    uc02 [label="UC-02 Initialise from start position"];
+    uc03 [label="UC-03 Observe stable board"];
+    uc04 [label="UC-04 Player moves a piece"];
+    uc14 [label="UC-14 Manual correction"];
+    uc15 [label="UC-15 Long session (30-60 min)"];
+    uc16 [label="UC-16 Engine analysis"];
+    uc17 [label="UC-17 Upload PGN / video*"];
+    // column 2: special cases the system must handle
+    uc09 [label="UC-09 Hand occlusion"];
+    uc10 [label="UC-10 Camera shake / blur"];
+    uc11 [label="UC-11 Lighting change"];
+    uc05 [label="UC-05 Capture"];
+    uc06 [label="UC-06 Castling"];
+    uc07 [label="UC-07 En passant"];
+    uc08 [label="UC-08 Promotion"];
+    uc12 [label="UC-12 Ambiguous observation"];
+    uc13 [label="UC-13 Illegal physical move"];
+  }
+
+  { rank=same; player; coach; }
+  { rank=same; uc01; uc02; uc03; uc04; uc14; uc15; uc16; uc17; }
+  { rank=same; uc09; uc10; uc11; uc05; uc06; uc07; uc08; uc12; uc13; sf; }
+  // keep the vertical order as declared
+  edge [style=invis];
+  uc01 -> uc02 -> uc03 -> uc04 -> uc14 -> uc15 -> uc16 -> uc17;
+  uc09 -> uc10 -> uc11 -> uc05 -> uc06 -> uc07 -> uc08 -> uc12 -> uc13 -> sf;
+  player -> coach;
+
+  edge [style=solid, arrowhead=none];
+  player -> {uc01 uc02 uc03 uc04 uc14 uc15 uc16 uc17};
+  coach  -> {uc16 uc17};
+  uc16 -> sf;
+  uc17 -> sf;
+
+  // «extend»: the arrow points at the base use case
+  edge [style=dashed, dir=back, arrowtail=vee, label="«extend»"];
+  uc03 -> {uc09 uc10 uc11};
+  uc04 -> {uc05 uc06 uc07 uc08};
+  uc14 -> {uc12 uc13};
+  edge [dir=forward, arrowhead=vee, arrowtail=none, label="«include»", constraint=false];
+  uc02 -> uc01;
+}
