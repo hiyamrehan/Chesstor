@@ -40,7 +40,8 @@ On the frontend, 101 unit tests passed and the 2 end-to-end tests were skipped l
 \texttt{e2e} job installs Stockfish, starts the real API and runs them: they render the real app and drive guest login, live tracking on the
 simulated feed, and PGN review through the UI. Per-file counts and the coverage table are in Appendix~\ref{app:tests}.
 API tests also cover the camera pipeline on synthetic phone views, including a board seen from the black side.
-API tests also cover the camera pipeline on synthetic phone views, including a board seen from the black side. \textbf{Evaluation (simulated, held-out seeds, frozen configuration).} Latency is measured from the
+
+\textbf{Evaluation (simulated, held-out seeds, frozen configuration).} Latency is measured from the
 moment the piece is placed. Each condition uses 10 random games of 30 plies or 18 curated special-move games.
 Table~\ref{tab:sim} gives the full results.
 {\small\input{tables/results}}

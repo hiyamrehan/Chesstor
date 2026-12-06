@@ -33,7 +33,7 @@ disturbances while the board is watched; an ambiguous observation or an illegal 
 Diagram source: \texttt{report/figures/src/usecase.dot}.}\label{fig:usecase}
 \end{figure}
 
-\section{Detailed Use Cases}
+\section{Detailed Use Cases}\label{sec:usecases}
 The four use cases below carry the project's main claim (a move is confirmed once, and the trusted board never changes on
 evidence it cannot explain). The flows describe what the implementation does; the thresholds are the frozen defaults in
 \texttt{configs/default.yaml}. All four pass their tests on simulated input; on a real board UC-04 does not yet complete
@@ -212,7 +212,7 @@ NFR-P2 & Pending & None measured & Phone frame rate and battery are measured in 
 NFR-P3 & Done (sim.) & \texttt{api/\allowbreak engine\_\allowbreak service.py} (\texttt{CHESSTOR\_\allowbreak ENGINE\_\allowbreak MS}), \texttt{time\_\allowbreak ms} form field (30--1000 ms) & \texttt{test\_\allowbreak pgn\_\allowbreak review\_\allowbreak flags\_\allowbreak a\_\allowbreak blunder} uses 80 ms per position.\\
 NFR-S1 & Partial & Frames are processed in memory by a server on the laptop; nothing is stored (decision 12) & The phone sends frames to that server over the local network. This is "local" only when the server runs on the user's own laptop. State this in the report.\\
 NFR-S2 & Done (sim.) & \texttt{store.py} & \texttt{test\_\allowbreak nothing\_\allowbreak is\_\allowbreak saved\_\allowbreak without\_\allowbreak consent}, \texttt{test\_\allowbreak consent\_\allowbreak can\_\allowbreak be\_\allowbreak withdrawn}, \texttt{test\_\allowbreak delete\_\allowbreak all\_\allowbreak wipes\_\allowbreak everything\_\allowbreak but\_\allowbreak keeps\_\allowbreak the\_\allowbreak consent\_\allowbreak choice}. Only moves, FEN and engine numbers are stored.\\
-NFR-S3 & Partial & Licence table in Ch.~9 & Two dataset licences are not yet confirmed (Roboflow page, Wölflein dataset). No texttt{LICENSE} file yet (decision D-6).\\
+NFR-S3 & Partial & Licence table in Ch.~\ref{ch:evidence} & Roboflow dataset: Public Domain (Section~\ref{sec:deps}). Wölflein dataset licence not yet confirmed, so it is not used. No \texttt{LICENSE} file yet (decision D-6).\\
 \bottomrule
 \end{longtable}
 }
@@ -243,4 +243,4 @@ UC-17 & Partial & Upload PGN / video & PGN: \texttt{test\_\allowbreak pgn\_\allo
 \end{longtable}
 }
 \noindent In total: 17 requirements are \emph{Done (sim.)}, 11 are \emph{Partial}, 4 are \emph{Pending} and 1 is moved to FYP-2.
-The real-device evidence needed to move a row from \emph{Done (sim.)} to \emph{Done} is planned for FYP-2 (Chapter~10).
+The real-device evidence needed to move a row from \emph{Done (sim.)} to \emph{Done} is planned for FYP-2 (Chapter~\ref{ch:fyp2plan}).

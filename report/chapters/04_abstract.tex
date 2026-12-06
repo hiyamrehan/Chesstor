@@ -1,18 +1,9 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Physical chess offers no live digital record or engine feedback unless players re-enter moves by hand or buy
-expensive sensor boards. Chesstor is a smartphone-based system that watches a physical game through a camera and
-maintains a trustworthy digital game state. Recognising a board in a photograph and calling a chess engine are
-established technologies; the project's contribution is the harder problem of \emph{keeping} the digital state
-correct over time when observations are noisy, occluded by hands, or momentarily contradictory. We combine
-temporal confirmation of observations with chess-rule constraints: a visual change is committed only if it is
-stable across a window of frames and is explained by a legal move sequence with sufficient margin over all
-alternatives; otherwise the trusted state is preserved and the system waits, becomes uncertain, or asks for
-manual correction. At the FYP-1 mid stage we have implemented the core state-reconstruction module (session state
-machine, temporal buffer, legal-transition scoring including castling, en passant and promotion, uncertainty and
-recovery policy), a classical vision front-end, a baseline/ablation evaluation harness, and a GitHub CI/CD
-pipeline. On \emph{simulated} observation streams the proposed method outperforms frame-only, temporal-only and
-legal-only baselines, but degrades under persistent per-square errors; these numbers are development evidence, not
-final results. Real-board data collection, the learned recogniser, testing on a real phone camera, and
-on-device profiling are planned for FYP-2. The team's React interface prototype is connected to the core through an
-HTTP API and is packaged for phones with Capacitor.
+Physical chess gives no live record or engine feedback without manual entry or costly sensor boards. Chesstor watches
+a physical game through a phone camera and keeps a trustworthy digital game state. Its contribution is state integrity
+under visual uncertainty: a change is committed only if it is stable over several frames and explained by a legal move
+with a clear margin; otherwise the system waits, reports uncertainty or asks for correction. In FYP-1 we built the
+tracker, a classical vision front-end, an evaluation harness and a phone app with a live overlay, Stockfish analysis and
+PGN review. On simulated streams it beats frame-only, temporal-only and legal-only baselines. The first real-board runs
+confirmed no move; the causes are diagnosed and are the first FYP-2 task.

@@ -98,5 +98,5 @@ reproducible evaluation without leaking board or session identity between traini
 \item \textbf{Legal hypotheses over diffing:} comparing against all legal sequences handles castling and en passant without special cases, where a naive source/destination diff cannot (Section~\ref{sec:results}).
 \item \textbf{Occlusion as missing evidence:} occluded squares become ``unknown'', not ``empty'' (committee requirement).
 \item \textbf{Temporal evidence by mean log-likelihood} over a window, which keeps decision margins on a single-frame scale and is robust to isolated glitches.
-\item \textbf{Python core, then port:} the algorithm is developed and tested in Python first; the deployment path (on-device vs.\ local server) is decided only after profiling (Chapter~10).
+\item \textbf{Python core, then port:} the algorithm is developed and tested in Python first; the deployment path (on-device vs.\ local server) is decided only after profiling (Chapter~\ref{ch:fyp2plan}).
 \end{itemize}

@@ -1,5 +1,5 @@
 \chapter{System Design}
-\section{System Architecture}
+\section{System Architecture}\label{sec:arch}
 The system is layered (L0--L11 in the implementation specification). The core path is:
 frame $\to$ quality gate $\to$ board localisation/tracking $\to$ rectification $\to$ 64-square extraction $\to$
 per-square observation $\to$ temporal buffer $\to$ legal-hypothesis scoring $\to$ confirmation policy $\to$ trusted

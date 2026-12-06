@@ -1,0 +1,184 @@
+\chapter{User Manual}\label{ch:manual}
+This chapter explains how a player uses Chesstor as built at the end of FYP-1. Installation and server start-up are in
+Section~\ref{sec:setup}. Screens are described in the order the player meets them.
+
+\textbf{Important limitation.} In the FYP-1 real-board runs the app locked the board, but did not confirm a move
+(Section~\ref{sec:realfail}, BUG-024). A full session, with moves confirmed and coaching after each move, currently
+works with the simulated demo feed. The steps below are the same for both.
+
+% Two phone screenshots side by side, labelled (a) and (b).
+\newcommand{\phonepair}[2]{%
+\begin{minipage}[t]{0.45\textwidth}\centering\includegraphics[width=0.78\textwidth]{#1}\\[2pt](a)\end{minipage}\hfill
+\begin{minipage}[t]{0.45\textwidth}\centering\includegraphics[width=0.78\textwidth]{#2}\\[2pt](b)\end{minipage}}
+
+\section{Before You Start}
+\begin{itemize}
+\item Start the server on the laptop (\texttt{chesstor serve --host 0.0.0.0 --port 8000}) and keep the phone on the same
+Wi-Fi.
+\item Set up all 32 pieces in the standard starting position. Chesstor does not yet support joining a game in progress.
+\item Prop the phone up so that all 64 squares are visible and it does not move during the game, for example leaning
+against a mug or a stack of books at the side of the board, angled down. A higher, steeper view reads the board more
+reliably.
+\item Use even lighting and avoid strong glare on the board. Keep faces out of the camera view.
+\item The app works in portrait and landscape. If it does not rotate, turn on the phone's auto-rotate setting.
+\end{itemize}
+
+\section{Signing In and the Home Screen}
+After the splash screen the sign-in screen appears. Tap \textbf{Continue as guest}. Accounts are not implemented in
+FYP-1, so the e-mail and Google sign-in buttons do not create an account; all features work in guest mode.
+\begin{figure}[htbp]
+\centering
+\phonepair{figures/manual/splash}{figures/manual/login}
+\caption{Start of the app (real phone). (a) Splash screen. (b) Sign-in screen; \emph{Continue as guest} opens the app
+without an account.}\label{fig:manual-start}
+\end{figure}
+
+The Home screen shows four tools: \textbf{Live Tracking}, \textbf{Upload PGN}, \textbf{Upload Video} and
+\textbf{Analytics}. Upload Video shows ``Video analysis is not available yet'' (moved to FYP-2), and the Analytics
+screen and the figures on the Home screen are sample data, labelled as such on the Analytics screen.
+\begin{figure}[htbp]
+\centering
+\phonepair{figures/manual/home}{figures/manual/profile}
+\caption{(a) Home screen with the four tools. (b) Profile screen. The streak, accuracy, rank and profile name are
+placeholder data from the prototype; accounts and real analytics are FYP-2 work.}\label{fig:manual-home}
+\end{figure}
+
+\section{Live Tracking}
+\subsection*{Starting a session}
+\begin{enumerate}
+\item Tap \textbf{Live Tracking}. On \textbf{Choose your side}, pick the colour you are playing (White: you make the
+first move; Black: the opponent moves first) and tap \textbf{Continue}.
+\item The \textbf{Board setup} screen repeats the checklist: board fully in frame, good lighting, phone stable. Tap
+\textbf{Start Tracking}. To try the app without a camera, tap \textbf{No camera? Try the simulated demo feed} instead;
+it replays a synthetic game with a hand passing over the board.
+\item Allow camera access when the phone asks. The camera picture appears between the top bar and the coaching panel.
+\end{enumerate}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.35\textwidth]{figures/manual/choose_side}
+\caption{Choosing the side you play before a live session (real phone).}\label{fig:manual-side}
+\end{figure}
+
+\subsection*{Locking the board}
+\begin{enumerate}
+\item Check that all 32 pieces are on their starting squares.
+\item Tap the four outer corners of the board, in any order. A numbered dot marks each tap. If the app finds the board
+by itself, the card says \textbf{Board found} and you can tap \textbf{Use detected board} instead.
+\item Tap \textbf{Lock board}. The app checks that what it sees matches the starting position before it accepts the
+corners. If the check fails, it explains why; tap \textbf{Reset}, adjust the phone or lighting, and tap the corners
+again.
+\end{enumerate}
+\begin{figure}[htbp]
+\centering
+\phonepair{figures/manual/calibration_tap_corners}{figures/manual/calibration_feedback}
+\caption{Locking the board on a real board (real phone). (a) The app asks for the four outer corners. (b) When the
+start-position check fails, the app says why: here only 42 of 64 squares matched (60 are needed), with the squares
+that looked wrong.}\label{fig:manual-lock}
+\end{figure}
+
+\subsection*{Playing}
+When the board is locked, the status badge reads \textbf{Board locked $\cdot$ Tracking}. Play normally and take your hand
+away after each move. The coaching panel at the bottom shows the last move (\textbf{You played} or \textbf{Opponent
+played}), the engine's \textbf{Best move} and up to two \textbf{Also strong} moves with their evaluations, and the
+evaluation chip in the corner. Arrows on the camera picture show the suggested moves on the real board.
+\begin{figure}[htbp]
+\centering
+\phonepair{figures/manual/live_tracking}{figures/manual/move_detected}
+\caption{Live tracking on a real board (real phone). (a) Board locked and tracking, waiting for the first move. (b) A
+change has been seen and is being confirmed; the panel shows Stockfish's best moves for the position (e4 +0.38, d4,
+Nf3).}\label{fig:manual-live}
+\end{figure}
+
+\begin{longtable}{p{0.3\textwidth}p{0.62\textwidth}}
+\caption{Controls on the live screen.}\label{tab:manual-controls}\\
+\toprule \textbf{Control} & \textbf{What it does}\\ \midrule
+\endfirsthead
+\toprule \textbf{Control} & \textbf{What it does}\\ \midrule
+\endhead
+Eye button (top right) & Hides or shows everything drawn over the camera (panel, arrows, status badge), for a clear
+view of the board.\\
+Panel handle (top of the coaching panel) & Collapses the panel to one line or expands it again. The camera picture
+grows when the panel is collapsed.\\
+AI Voice & Turns spoken move announcements on or off. \textbf{Replay voice} repeats the last one.\\
+Grid (debug builds only) & Draws a dot on every square centre to check that the overlay lines up with the board.\\
+Back arrow / End Session & Ends the session. If moves were recorded, the game is analysed and the result screen opens
+(Section~\ref{sec:manual-pgn}); otherwise the app returns to Home.\\
+\bottomrule
+\end{longtable}
+
+\subsection*{Status messages}
+Chesstor only records a move it can confirm. When it is unsure, it says so instead of guessing; this is the project's
+main design goal (Chapter~1). Table~\ref{tab:manual-status} lists what the player sees and what to do.
+\begin{longtable}{p{0.27\textwidth}p{0.34\textwidth}p{0.31\textwidth}}
+\caption{Status messages and what the player should do.}\label{tab:manual-status}\\
+\toprule \textbf{Message} & \textbf{Meaning} & \textbf{What to do}\\ \midrule
+\endfirsthead
+\toprule \textbf{Message} & \textbf{Meaning} & \textbf{What to do}\\ \midrule
+\endhead
+Align the board / Reading starting position & Calibration is in progress. & Finish locking the board (above).\\
+Board locked $\cdot$ Tracking & The position is trusted and the app is watching for a move. & Play.\\
+Move detected $\cdot$ confirming & A change was seen; it must stay stable over several frames and be a legal move. & Take
+your hand away and wait a moment.\\
+Uncertain $\cdot$ checking & The change does not yet fit one legal move clearly. & Keep hands clear of the board.\\
+Not sure, suggestions paused & The reading is ambiguous, so advice is hidden rather than risk being wrong. & Wait, and
+check the pieces are fully on their squares.\\
+Restore the board / Needs your help & The app cannot explain what it sees with a legal move. & Put the pieces back as
+they were, then tap \textbf{I restored the board}.\\
+Tracking lost / Board lost & The board is no longer where it was locked. & Point the camera at the whole board
+again.\\
+Engine unavailable on the server & Stockfish is not installed on the laptop. & Tracking continues without advice;
+install Stockfish (Section~\ref{sec:setup}).\\
+\bottomrule
+\end{longtable}
+
+\section{Reviewing a Saved Game (PGN)}\label{sec:manual-pgn}
+\begin{enumerate}
+\item On Home, tap \textbf{Upload PGN}, then \textbf{Choose file} and select a \texttt{.pgn} file (up to 2\,MB). Tap
+\textbf{Continue}.
+\item The app shows its progress (reading moves, evaluating positions, generating insights). Every position is checked
+by Stockfish on the laptop.
+\item The result screen shows the accuracy for the chosen side, an evaluation graph over the game, and lists of
+\textbf{Mistakes} and \textbf{Blunders}. For each one it shows the better move and the engine's line. Use \textbf{Review
+side} to switch between White and Black.
+\end{enumerate}
+Only the moves are sent to the laptop for analysis; nothing is shared elsewhere.
+\begin{figure}[htbp]
+\centering
+\phonepair{figures/manual/upload_pgn}{figures/manual/analyzing}
+\caption{Reviewing a PGN file (real phone). (a) Choosing the file. (b) Stockfish checks every position; progress is
+shown in three steps.}\label{fig:manual-pgn}
+\end{figure}
+\begin{figure}[htbp]
+\centering
+\phonepair{figures/manual/game_analysis}{figures/manual/move_review}
+\caption{Result of the review for Morphy's 1858 ``Opera Game'' (real phone). (a) Accuracy, move classes and the
+evaluation graph. (b) Per-move review: each move is tagged Best, Good, Mistake or Blunder, with the better move where
+there is one.}\label{fig:manual-result}
+\end{figure}
+
+\section{Privacy}
+Camera frames are processed in memory on the laptop and are never stored or uploaded elsewhere. The optional
+diagnostic trace (\texttt{CHESSTOR\_TRACE\_DIR}) records derived numbers and timings only, never images. Saving games to
+the local game store requires the player's consent, and saved games can be deleted (Section~\ref{sec:data}).
+
+\section{Troubleshooting}
+\begin{longtable}{p{0.32\textwidth}p{0.6\textwidth}}
+\caption{Common problems.}\label{tab:manual-trouble}\\
+\toprule \textbf{Problem} & \textbf{What to check}\\ \midrule
+\endfirsthead
+\toprule \textbf{Problem} & \textbf{What to check}\\ \midrule
+\endhead
+``Lost connection to the Chesstor server'' or the app cannot reach the server & Open
+\texttt{http://<laptop IPv4>:8000/api/health} in the phone's browser. If it does not load: same Wi-Fi, server started
+with \texttt{--host 0.0.0.0}, Windows Firewall allows port 8000. If it loads: fix the IP in \texttt{app/.env.phone} and
+rebuild with \texttt{npm run cap:phone}.\\
+The camera does not start in a phone browser & Browsers only allow the camera over HTTPS. Use the Android app, or mode
+C in Section~\ref{sec:setup}.\\
+The app does not rotate & Turn on auto-rotate on the phone.\\
+Lock board keeps failing & Make sure all 64 squares are in view and evenly lit, all 32 pieces are on their start
+squares, then tap Reset and tap the corners again.\\
+Moves are not confirmed on a real board & Known limitation of FYP-1 (Section~\ref{sec:realfail}, BUG-024): the phone
+sends about one frame per second and the classical square classifier misreads some empty squares. Fixing it is the
+first FYP-2 task.\\
+\bottomrule
+\end{longtable}

@@ -98,3 +98,126 @@ Figure~\ref{fig:overlay} shows the overlay geometry on synthetic views in three 
 \section{Iteration Outcome}
 The live application runs end to end on the simulated feed and has been installed and run on a real phone. Measured on 5 December 2026 (Appendix~\ref{app:tests}): 192 Python tests passed (4 need Stockfish and were skipped on that machine,
 1 expected failure), 92.20\% line coverage, and 101 frontend unit tests passed. The first real-board runs did \emph{not} confirm a move (Section~\ref{sec:realfail}); the cause is understood and the fix is the first FYP-2 task.
+
+\section{Setup and Reproducibility}\label{sec:setup}
+This section lists what is needed to rebuild Chesstor from a clean clone, run it, and reproduce the simulated results in
+Table~\ref{tab:sim}. The same steps are kept in the repository README and in \texttt{app/README.md}.
+
+\subsection*{Requirements}
+\begin{longtable}{p{0.22\textwidth}p{0.7\textwidth}}
+\caption{Software and hardware needed to build and run Chesstor.}\label{tab:requirements-sw}\\
+\toprule \textbf{Component} & \textbf{Version and notes}\\ \midrule
+\endfirsthead
+\toprule \textbf{Component} & \textbf{Version and notes}\\ \midrule
+\endhead
+Python & 3.10 or newer (the measured run in Appendix~\ref{app:tests} used 3.12.3 on Linux; 3.11.9 was also used on
+Windows). Dependencies are installed from \texttt{pyproject.toml}: python-chess, NumPy, OpenCV (headless) and PyYAML;
+FastAPI, Uvicorn and python-multipart for the server; pytest, pytest-cov, Ruff and HTTPX for development.\\
+Node.js & 22 (used for all frontend runs in this report). The app uses React 19, Vite, Tailwind and Capacitor; versions
+are pinned in \texttt{app/package-lock.json}.\\
+Stockfish & Installed separately (GPL, not redistributed) and on \texttt{PATH}, or pointed to with
+\texttt{CHESSTOR\_STOCKFISH=<path to binary>}. Without it, tracking still works but the app shows no move advice.\\
+Android (phone app) & Android Studio, an Android phone with USB debugging enabled, and a laptop and phone on the same
+Wi-Fi network.\\
+\bottomrule
+\end{longtable}
+
+\subsection*{Install and check}
+From a terminal (Windows PowerShell shown; on Linux or macOS activate the virtual environment with
+\texttt{source .venv/bin/activate}):
+{\small
+\begin{verbatim}
+git clone https://github.com/hiyamrehan/Chesstor.git
+cd Chesstor
+git checkout v1.0.0-fyp1-final        # the version described in this report
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e ".[dev]"
+ruff check .
+pytest --cov=chesstor --cov-fail-under=85   # needs Stockfish for 4 tests
+cd app
+npm ci
+npm run typecheck
+npm test            # 2 e2e tests skip without a server
+npm run build
+\end{verbatim}
+}
+The expected outcome of these commands, with counts and coverage, is recorded in Appendix~\ref{app:tests}. The
+end-to-end tests run against a real server with \texttt{CHESSTOR\_E2E\_URL=http://127.0.0.1:8000 npm test}
+(\texttt{docs/TESTING.md}).
+
+\subsection*{Configuration}
+\begin{longtable}{p{0.28\textwidth}p{0.64\textwidth}}
+\caption{Configuration files and environment variables.}\label{tab:config}\\
+\toprule \textbf{File or variable} & \textbf{Purpose}\\ \midrule
+\endfirsthead
+\toprule \textbf{File or variable} & \textbf{Purpose}\\ \midrule
+\endhead
+\texttt{configs/default.yaml} & Tracker thresholds (stability window, margins, timeouts). Frozen after tuning on
+development seeds; it must not be edited after held-out results have been seen (\texttt{docs/EVALUATION.md}).\\
+\texttt{app/.env} & Laptop build. \texttt{VITE\_API\_URL} is left empty so the app talks to the server on the same
+origin.\\
+\texttt{app/.env.phone} & Phone build. \texttt{VITE\_API\_URL=http://<laptop IPv4>:8000} (from \texttt{ipconfig}; it
+changes with the network). \texttt{VITE\_OVERLAY\_DEBUG=1} shows the Grid button used to check the overlay.\\
+\texttt{CHESSTOR\_STOCKFISH} & Path to the Stockfish binary if it is not on \texttt{PATH}.\\
+\texttt{CHESSTOR\_TRACE\_DIR} & Optional. Turns on the opt-in session trace (derived numbers and timings only, never
+images), used for the diagnosis in Section~\ref{sec:realfail}.\\
+\bottomrule
+\end{longtable}
+
+\subsection*{Running the system}
+The core always runs on the laptop; the phone captures frames and shows the overlay (Section~\ref{sec:arch}). Three
+ways to run it:
+
+\textbf{A. Laptop browser} (laptop webcam or the simulated demo feed):
+{\small
+\begin{verbatim}
+chesstor serve --port 8000          # terminal 1: API
+cd app && npm run dev               # terminal 2: app on http://localhost:8443
+\end{verbatim}
+}
+\textbf{B. Android app} (the set-up used for the real-phone runs in Section~\ref{sec:realfail}). The first two app
+commands are needed once per clone:
+{\small
+\begin{verbatim}
+chesstor serve --host 0.0.0.0 --port 8000   # laptop
+cd app
+npx cap add android                # first time only
+node scripts/android-prepare.mjs   # first time: camera permission
+npm run cap:phone                  # build, sync, open Android Studio
+\end{verbatim}
+}
+In Android Studio, select the phone and press Run. If the app cannot reach the server, open
+\texttt{http://<laptop IPv4>:8000/api/health} in the phone's browser: if that fails the cause is the network (Wi-Fi,
+\texttt{--host 0.0.0.0}, Windows Firewall on port 8000); if it works, the IP in \texttt{.env.phone} is wrong and the
+app must be rebuilt.
+
+\textbf{C. Phone browser.} Browsers only allow the camera over HTTPS, so this mode serves the built app and the API
+from one port (\texttt{chesstor serve --port 8000 --static app/dist}) behind an HTTPS tunnel
+(\texttt{cloudflared tunnel --url http://localhost:8000}). The README gives the exact steps. Anyone with the tunnel URL
+can reach the server while it runs, so it is closed after use.
+
+\subsection*{Reproducing the simulated results}
+Table~\ref{tab:sim} is produced by the following commands. They use the frozen thresholds and the held-out seeds
+200--207; seeds 110--113 were used for tuning and 120--127 for diagnosis, and neither is reused as a test set
+(\texttt{docs/EVALUATION.md}).
+{\small
+\begin{verbatim}
+chesstor evaluate --games 10 --plies 30 --seed 200 --out results/A_random_normal.json
+chesstor evaluate --games 10 --plies 30 --seed 201 --lighting dim
+    --out results/B_random_dim.json
+chesstor evaluate --games 10 --plies 30 --seed 202 --lighting glare
+    --out results/C_random_glare.json
+chesstor evaluate --scenario special --games 18 --seed 203
+    --out results/D_special_normal.json
+chesstor evaluate --scenario special --games 18 --seed 204 --lighting dim
+    --out results/E_special_dim.json
+chesstor evaluate --scenario special --games 18 --seed 205 --persist 0.02
+    --out results/F_special_persist2.json
+chesstor evaluate --games 10 --plies 30 --seed 206 --persist 0.03
+    --out results/G_random_persist3.json
+chesstor evaluate --scenario special --games 18 --seed 207 --flip-prob 0.08 --mask-miss 0.3
+    --out results/H_special_stress.json
+python scripts/results_to_latex.py results report/tables/results.tex
+\end{verbatim}
+}
