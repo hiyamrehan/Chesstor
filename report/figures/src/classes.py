@@ -35,9 +35,11 @@ CLASSES = {
                                                              "close()"]),
     "StockfishAnalyzer": ("engine.py", [], ["analyse(board): EngineResult", "close()"]),
     "EngineResult": ("engine.py", ["fen, best_move", "score_cp, mate_in", "pv, latency_ms"], []),
-    "TraceWriter": ("trace.py", ["path"], ["from_env(session_id)", "frame(frame, quality, extra)", "close()"]),
-    "GameStore": ("store.py", ["SQLite file"], ["set_consent(granted)", "save_game(...)", "save_review(...)",
-                                                "list_games(), get_game(id)", "delete_game(id), delete_all()"]),
+    "TraceWriter": ("trace.py", ["path"],
+                    ["from_env(session_id)", "frame(frame, quality, extra)", "close()"]),
+    "GameStore": ("store.py", ["SQLite file"],
+                  ["set_consent(granted)", "save_game(...)", "save_review(...)",
+                   "list_games(), get_game(id)", "delete_game(id), delete_all()"]),
 }
 STEREO = {"State": "«enumeration»", "TrackerConfig": "«dataclass»"}
 
@@ -98,7 +100,8 @@ def main() -> None:
         if kind == "create" and lab:
             extra = f', headlabel="{lab}", labeldistance=1.6'
         print(f"  {a} -> {b} [{STYLE[kind]}{extra}];")
-    print('  note [shape=note, fontsize=9, label="GameStore: built and tested;\\nnot yet connected to the API"];')
+    print('  note [shape=note, fontsize=9, '
+          'label="GameStore: built and tested;\\nnot yet connected to the API"];')
     print("  note -> GameStore [style=dotted, arrowhead=none];")
     print("}")
 

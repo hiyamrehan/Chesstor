@@ -6,10 +6,12 @@ Graphviz has no sequence layout, so every point is pinned; render with `neato -n
 """
 from html import escape
 
-LANES = ["Player", "App (Live screen)", "API / LiveSession", "Vision pipeline", "Tracker", "EngineService\n+ Stockfish"]
+LANES = ["Player", "App (Live screen)", "API / LiveSession", "Vision pipeline", "Tracker",
+         "EngineService\n+ Stockfish"]
 DX, X0, DY = 150, 70, 30          # points
 
-# (from lane, to lane, text, dashed reply?)  or ("note", lane_from, lane_to, text)  or ("frame", text) / ("end",)
+# Steps: (from lane, to lane, text, dashed reply?), ("note", lane_from, lane_to, text),
+# ("frame", text) or ("end",)
 STEPS = [
     (0, 1, "moves a piece (camera sees the hand)", False),
     ("frame", "loop  [every frame, ~1 s on the test phone]"),
