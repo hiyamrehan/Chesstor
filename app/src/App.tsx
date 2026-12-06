@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { App as NativeApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import chesstorLogo from "./imports/chesstor-logo.png";
 import LiveSession from "./Live";
 import type { Color } from "./lib";
 import type { Review } from "./api";
+import { backTarget } from "./nav";
 import { AnalysisLoading, AnalysisResult, UploadScreen, type PgnJob } from "./Review";
 import { AccuracyRing, Glass, Icon, PageHeader, Pressable, PrimaryButton, type IconName, type Screen } from "./ui";
 
@@ -29,21 +32,31 @@ function BottomNav({ current, navigate }: { current: Screen; navigate: (screen: 
   );
 }
 
+const SPLASH_HOLD_MS = 2400; // logo arrives, then the two lines grow in the middle
+const SPLASH_OPEN_MS = 900; // the two halves slide apart (keep in step with .splash-half in index.css)
+
+/** Splash drawn over the login screen: the two lines split, one half slides left and one right, revealing login. */
 function Splash({ onComplete }: { onComplete: () => void }) {
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    const timer = window.setTimeout(onComplete, 3400);
+    const timer = window.setTimeout(() => setOpen(true), SPLASH_HOLD_MS);
     return () => window.clearTimeout(timer);
-  }, [onComplete]);
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(onComplete, SPLASH_OPEN_MS);
+    return () => window.clearTimeout(timer);
+  }, [open, onComplete]);
   return (
-    <main className="auth-screen splash-screen">
-      <div className="splash-rule rule-left" />
-      <div className="splash-rule rule-right" />
+    <div className={`splash-overlay ${open ? "is-open" : ""}`}>
+      <div className="splash-half half-left"><div className="splash-rule" /></div>
+      <div className="splash-half half-right"><div className="splash-rule" /></div>
       <div className="brand-lockup">
         <img className="brand-knight" src={chesstorLogo} alt="Chesstor knight logo" />
         <h1>Chesstor</h1>
       </div>
-      <Pressable className="skip-splash" onClick={onComplete}>Skip</Pressable>
-    </main>
+      <Pressable className="skip-splash" onClick={() => setOpen(true)}>Skip</Pressable>
+    </div>
   );
 }
 
@@ -274,7 +287,8 @@ function Profile({ navigate }: { navigate: (screen: Screen) => void }) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>("splash");
+  const [screen, setScreen] = useState<Screen>("login");
+  const [splash, setSplash] = useState(true);
   const [color, setColor] = useState<Color>("white");
   const [simulated, setSimulated] = useState(false);
   const [guest, setGuest] = useState(false);
@@ -297,13 +311,26 @@ export default function App() {
     setReview(r);
     navigate("result");
   }, [navigate]);
+  // Phone back button (Android): step back inside the app; leave it only from a root screen.
+  const onBack = useRef(() => {});
+  onBack.current = () => {
+    const target = backTarget(splash ? "splash" : screen);
+    if (target === "ignore") return;
+    if (target === null) void NativeApp.minimizeApp();
+    else navigate(target);
+  };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const listener = NativeApp.addListener("backButton", () => onBack.current());
+    return () => { void listener.then((l) => l.remove()); };
+  }, []);
+  const endSplash = useCallback(() => setSplash(false), []);
   const hasNav = ["home", "analytics", "profile"].includes(screen);
   const name = guest ? "Guest" : "Mateo";
   return (
     <div className="viewport">
       <div className={`app-shell ${screen === "live" ? "live-mode" : ""}`}>
         <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-        {screen === "splash" && <Splash onComplete={() => navigate("login")} />}
         {screen === "login" && <AuthScreen mode="login" navigate={navigate} onGuest={() => { setGuest(true); navigate("home"); }} />}
         {screen === "signup" && <AuthScreen mode="signup" navigate={navigate} onGuest={() => { setGuest(true); navigate("home"); }} />}
         {screen === "home" && <Home navigate={navigate} name={name} />}
@@ -317,6 +344,7 @@ export default function App() {
         {screen === "analytics" && <Analytics navigate={navigate} />}
         {screen === "profile" && <Profile navigate={navigate} />}
         {hasNav && <BottomNav current={screen} navigate={navigate} />}
+        {splash && <Splash onComplete={endSplash} />}
       </div>
     </div>
   );
