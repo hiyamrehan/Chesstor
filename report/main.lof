@@ -1,0 +1,46 @@
+\babel@toc {english}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces UML use-case diagram. *Video upload is part of UC-17 but moved to FYP-2; PGN upload is implemented. Diagram source: \texttt {report/figures/src/usecase.dot}.}}{17}{figure.caption.12}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces System architecture as built in FYP-1. Dashed boxes are optional parts: the opt-in trace (derived numbers only) and the local game store. The cloud tier is planned for FYP-2 and would receive moves and FEN only, never video. Source: \texttt {report/figures/src/architecture.dot}.}}{31}{figure.caption.13}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Entity--relationship diagram of the local game store (\texttt {store.py}). A \texttt {meta} table (key, value) holds the schema version and the consent flag and is not drawn. The \texttt {user} table exists only in a cloud deployment; the guest store on the device has no account. Deleting a game removes its moves and analysis (cascade); a session log is kept with a null game reference.}}{33}{figure.caption.14}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Session state machine (\texttt {tracker.ALLOWED}). Timings are the frozen defaults. The grey dashed transition is allowed by the table but not used by the current logic; nothing triggers \texttt {LOST\_BOARD} yet (BUG-007). Source: \texttt {report/figures/src/state\_machine.dot}.}}{34}{figure.caption.15}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Sequence diagram for UC-04 (player moves a piece), as implemented. The engine runs in a background thread, so its lines reach the app with a later frame. On the test phone frames arrived about once a second (Section~\ref {sec:realfail}). Source: \texttt {report/figures/src/sequence\_uc04.py}.}}{35}{figure.caption.16}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {6.1}{\ignorespaces Overlay geometry check on \emph {synthetic} renders: white at the bottom, white at the top (180$^\circ $) and a phone held sideways (90$^\circ $). The green outline is the locked board; the marker shows the a1/h8 squares after projection. Not a real camera.}}{41}{figure.caption.17}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {8.1}{\ignorespaces Branches of the repository on GitHub (6 December 2026).}}{57}{figure.caption.18}%
+\contentsline {figure}{\numberline {8.2}{\ignorespaces All 29 pull requests (closed view): author, merge status and CI check result of each.}}{58}{figure.caption.19}%
+\contentsline {figure}{\numberline {8.3}{\ignorespaces GitHub Actions workflow runs, newest first (125 runs in total).}}{59}{figure.caption.20}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {9.1}{\ignorespaces Tentative FYP-2 timeline by semester week. Diamonds are evaluations.}}{67}{figure.caption.21}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {10.1}{\ignorespaces Start of the app (real phone). (a) Splash screen. (b) Sign-in screen; \emph {Continue as guest} opens the app without an account.}}{70}{figure.caption.22}%
+\contentsline {figure}{\numberline {10.2}{\ignorespaces (a) Home screen with the four tools. (b) Profile screen. The streak, accuracy, rank and profile name are placeholder data from the prototype; accounts and real analytics are FYP-2 work.}}{71}{figure.caption.23}%
+\contentsline {figure}{\numberline {10.3}{\ignorespaces Choosing the side you play before a live session (real phone).}}{72}{figure.caption.24}%
+\contentsline {figure}{\numberline {10.4}{\ignorespaces Locking the board on a real board (real phone). (a) The app asks for the four outer corners. (b) When the start-position check fails, the app says why: here only 42 of 64 squares matched (60 are needed), with the squares that looked wrong.}}{73}{figure.caption.25}%
+\contentsline {figure}{\numberline {10.5}{\ignorespaces Live tracking on a real board (real phone). (a) Board locked and tracking, waiting for the first move. (b) A change has been seen and is being confirmed; the panel shows Stockfish's best moves for the position (e4 +0.38, d4, Nf3).}}{74}{figure.caption.26}%
+\contentsline {figure}{\numberline {10.6}{\ignorespaces Reviewing a PGN file (real phone). (a) Choosing the file. (b) Stockfish checks every position; progress is shown in three steps.}}{77}{figure.caption.27}%
+\contentsline {figure}{\numberline {10.7}{\ignorespaces Result of the review for Morphy's 1858 ``Opera Game'' (real phone). (a) Accuracy, move classes and the evaluation graph. (b) Per-move review: each move is tagged Best, Good, Mistake or Blunder, with the better move where there is one.}}{78}{figure.caption.28}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {E.1}{\ignorespaces Branches of the repository on GitHub, most recently updated first (6 December 2026).}}{95}{figure.caption.29}%
+\contentsline {figure}{\numberline {E.2}{\ignorespaces All 29 pull requests (closed view), newest first, with author, merge status and CI check result.}}{96}{figure.caption.30}%
+\contentsline {figure}{\numberline {E.3}{\ignorespaces GitHub Actions runs on 6 December 2026: report, contribution and AI-use pull requests (\#24--\#29).}}{97}{figure.caption.31}%
+\contentsline {figure}{\numberline {E.4}{\ignorespaces GitHub Actions runs, 1--5 December 2026: report updates, live-debug script and ERD (\#22--\#24).}}{98}{figure.caption.32}%
+\contentsline {figure}{\numberline {E.5}{\ignorespaces GitHub Actions runs, 28 November -- 1 December 2026: documentation, licences, traceability and data-protocol pull requests (\#15--\#21).}}{99}{figure.caption.33}%
+\contentsline {figure}{\numberline {E.6}{\ignorespaces GitHub Actions runs, 22--27 November 2026: calibration assist, game store, replay harness and repository clean-up (\#10--\#14).}}{100}{figure.caption.34}%
+\contentsline {figure}{\numberline {E.7}{\ignorespaces GitHub Actions runs, 21--22 November 2026: Phase~0 fixes, tutor feedback, review pipeline and dataset tooling (\#3--\#10).}}{101}{figure.caption.35}%
+\contentsline {figure}{\numberline {E.8}{\ignorespaces GitHub Actions runs, 16--21 November 2026: failing runs on the BUG-001 branch before the fix was merged (red).}}{102}{figure.caption.36}%
+\contentsline {figure}{\numberline {E.9}{\ignorespaces GitHub Actions runs, 11--20 October 2026: the initial commit and early failing runs while CI was being set up.}}{102}{figure.caption.37}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {F.1}{\ignorespaces UML class diagram of the FYP-1 implementation (main members only; file names are relative to \texttt {src/chesstor/}). Filled diamond: composition; hollow diamond: aggregation; dashed arrow: uses or creates. Source: \texttt {report/figures/src/classes.py}.}}{104}{figure.caption.38}%
+\addvspace {10\p@ }

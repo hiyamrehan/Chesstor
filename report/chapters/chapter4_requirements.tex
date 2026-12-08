@@ -1,6 +1,6 @@
 \chapter{Software Requirements}
 \section{User Interactions / Use Cases}
-\begin{longtable}{p{0.09\textwidth}p{0.3\textwidth}p{0.5\textwidth}}
+\begin{longtable}{P{0.09\textwidth}P{0.3\textwidth}P{0.5\textwidth}}
 \toprule ID & Use case & Success condition\\ \midrule
 UC-01 & Calibrate board & Stable board geometry accepted\\
 UC-02 & Initialise from starting position & Initial trusted state matches the board\\
@@ -23,9 +23,10 @@ UC-17 & Upload PGN / video & Game analysed and stored\\
 \end{longtable}
 
 \section{Use Case Diagram}
-Figure~\ref{fig:usecase} shows the actors and use cases. The \emph{Player} plays on the physical board with the phone;
-the \emph{Coach} reviews finished games. UC-05 to UC-08 are special kinds of move that extend UC-04; UC-09 to UC-11 are
-disturbances while the board is watched; an ambiguous observation or an illegal move ends in manual correction.
+Figure~\ref{fig:usecase} shows the actors and the use cases. There are really only two actors --- the \emph{Player},
+who plays on the physical board with the phone, and the \emph{Coach}, who reviews games once they are finished. UC-05
+to UC-08 are special kinds of move that extend UC-04, while UC-09 to UC-11 are disturbances that happen while the board
+is being watched, and both an ambiguous observation and an illegal move end in manual correction.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/usecase.pdf}
@@ -34,14 +35,14 @@ Diagram source: \texttt{report/figures/src/usecase.dot}.}\label{fig:usecase}
 \end{figure}
 
 \section{Detailed Use Cases}\label{sec:usecases}
-The four use cases below carry the project's main claim (a move is confirmed once, and the trusted board never changes on
-evidence it cannot explain). The flows describe what the implementation does; the thresholds are the frozen defaults in
-\texttt{configs/default.yaml}. All four pass their tests on simulated input; on a real board UC-04 does not yet complete
-(Section~\ref{sec:realfail}).
+The four use cases below are the ones that actually carry the project's main claim --- a move is confirmed once, and
+the trusted board never changes on evidence that it cannot explain. The flows describe what the implementation really
+does, and the thresholds are the frozen defaults in \texttt{configs/default.yaml}. All four pass their tests on
+simulated input, while on a real board UC-04 does not complete yet (Section~\ref{sec:realfail}).
 
 \newcommand{\uctable}[8]{%
 {\small
-\begin{longtable}{p{0.2\textwidth}p{0.72\textwidth}}
+\begin{longtable}{P{0.2\textwidth}P{0.72\textwidth}}
 \caption{#1: #2}\\
 \toprule
 \endfirsthead
@@ -158,7 +159,7 @@ NFR-P1: median confirmation latency $\leq 2$\,s after the board is stable (targe
 NFR-S1: camera processing local by default; no raw video uploaded. NFR-S2: only derived data (FEN/moves) leaves the device, and only if the user opts in. NFR-S3: licences of all external components documented.
 
 \section{Acceptance Criteria}
-\begin{longtable}{p{0.12\textwidth}p{0.55\textwidth}p{0.2\textwidth}}
+\begin{longtable}{P{0.12\textwidth}P{0.55\textwidth}P{0.2\textwidth}}
 \toprule Req. & Objective check & Where\\ \midrule
 FR-2.1/2.6 & Feeding an illegal physical change leaves the trusted FEN unchanged & \texttt{test\_uc13}\\
 FR-2.4 & Castling, en passant, promotion streams yield the correct final board & \texttt{test\_uc06--08}\\
@@ -170,14 +171,15 @@ NFR-R1 & False confirmations on held-out streams & Ch.~7 (simulated), FYP-2 (rea
 \end{longtable}
 
 \section{Requirements Traceability}\label{sec:traceability}
-Status as measured on the repository at the time of writing. \textbf{Done (sim.)} means implemented and passing its
-tests on simulated or synthetic input; \emph{nothing in this table has yet been demonstrated on a real board, real
-phone or real hands}. \textbf{Partial} means part of the requirement works or a stated limitation remains.
-\textbf{Pending} means not yet implemented or not yet measured. \textbf{FYP-2} means formally moved to the next
-semester (scope split agreed with the supervisor). File names are relative to \texttt{src/chesstor/}
+The status below is what was measured on the repository at the time of writing, and the labels mean a little less
+than they might seem to at first. \textbf{Done (sim.)} means implemented and passing its tests on simulated or
+synthetic input --- \emph{nothing in this table has actually been demonstrated on a real board, a real phone or real
+hands yet}. \textbf{Partial} means that part of the requirement works, or that a stated limitation remains, while
+\textbf{Pending} means not implemented or not measured yet. \textbf{FYP-2} means the requirement was formally moved to
+the next semester (the scope split agreed with the supervisor). File names are relative to \texttt{src/chesstor/},
 unless they start with \texttt{app/} or \texttt{tests/}.
 {\footnotesize
-\begin{longtable}{p{0.09\textwidth}p{0.11\textwidth}p{0.27\textwidth}p{0.40\textwidth}}
+\begin{longtable}{P{0.09\textwidth}P{0.11\textwidth}P{0.27\textwidth}P{0.40\textwidth}}
 \toprule Req. & Status & Implementation & Acceptance check and caveat\\ \midrule
 \endhead
 FR-1.1 & Done (sim.) & \texttt{vision/\allowbreak geometry.py} (\texttt{homography}, \texttt{rectify}) & \texttt{test\_\allowbreak vision.py}: \texttt{test\_\allowbreak rectify\_\allowbreak round\_\allowbreak trip\_\allowbreak and\_\allowbreak square\_\allowbreak split}, \texttt{test\_\allowbreak order\_\allowbreak corners\_\allowbreak is\_\allowbreak permutation\_\allowbreak invariant}. Synthetic images only.\\
@@ -219,7 +221,7 @@ NFR-S3 & Partial & Licence table in Ch.~\ref{ch:evidence} & Roboflow dataset: Pu
 
 \subsection{Use-case coverage}
 {\footnotesize
-\begin{longtable}{p{0.09\textwidth}p{0.11\textwidth}p{0.25\textwidth}p{0.42\textwidth}}
+\begin{longtable}{P{0.09\textwidth}P{0.11\textwidth}P{0.25\textwidth}P{0.42\textwidth}}
 \toprule Use case & Status & Name & Test or evidence\\ \midrule
 \endhead
 UC-01 & Done (sim.) & Calibrate board & \texttt{test\_\allowbreak camera\_\allowbreak pipeline\_\allowbreak calibrates\_\allowbreak and\_\allowbreak confirms\_\allowbreak a\_\allowbreak move}, \texttt{test\_\allowbreak calibration\_\allowbreak rejects\_\allowbreak wrong\_\allowbreak orientation}\\
@@ -242,5 +244,6 @@ UC-17 & Partial & Upload PGN / video & PGN: \texttt{test\_\allowbreak pgn\_\allo
 \bottomrule
 \end{longtable}
 }
-\noindent In total: 17 requirements are \emph{Done (sim.)}, 11 are \emph{Partial}, 4 are \emph{Pending} and 1 is moved to FYP-2.
-The real-device evidence needed to move a row from \emph{Done (sim.)} to \emph{Done} is planned for FYP-2 (Chapter~\ref{ch:fyp2plan}).
+\noindent In total, 17 requirements are \emph{Done (sim.)}, 11 are \emph{Partial}, 4 are \emph{Pending} and 1 has
+been moved to FYP-2. The real-device evidence that is needed to move a row from \emph{Done (sim.)} to plain
+\emph{Done} is planned for FYP-2 (Chapter~\ref{ch:fyp2plan}).

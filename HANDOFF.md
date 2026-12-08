@@ -184,3 +184,4 @@ and modify their modules in the defence. Frozen shared files (`Live.tsx`, `api.t
 | 2026-12-06 | Hiyam + assistant | section 5 item 6: report diagrams, use-case tables, Ch. 10 rewrite |
 | 2026-12-06 | Hiyam + assistant | section 5 item 7: splash split, new logo, phone back button |
 | 2026-12-06 | Hiyam + assistant | report LaTeX synced with the final FYP-1 docx (branch `report/final-from-docx`): new abstract and executive summary, Setup and Reproducibility section (Ch. 6), rewritten Ch. 8 evidence with repository screenshots, new User Manual chapter, Appendix E screenshots, meetings table, signatures |
+| 2026-12-06 | Hiyam + assistant | report: left-aligned table columns (`P{}` type in `main.tex`), fixed Students' Submission page, cleaned signature backgrounds, prose rewritten in each member's own style for the sections they own (facts, numbers and refs unchanged) |

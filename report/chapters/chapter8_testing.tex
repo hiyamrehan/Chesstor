@@ -1,16 +1,18 @@
 \chapter{Testing and Early Validation}\label{ch:testing}
 \section{Testing Strategy}
-Testing (does the code meet requirements?), evaluation (is the method better than baselines?) and acceptance (can
-users do the task?) are separated. This chapter covers the first two on simulated data, plus one real-board failure case (Section~\ref{sec:realfail}); acceptance testing is planned for FYP-2.
+We keep three activities separate: testing (does the code meet the requirements?), evaluation (is the method better
+than the baselines?) and acceptance (can users actually do the task?). This chapter covers the first two on simulated
+data, along with one real-board failure case (Section~\ref{sec:realfail}), while acceptance testing is planned for
+FYP-2.
 
 \section{Test Levels and Techniques}
-Unit tests (hypotheses, geometry, state machine, config); scenario/integration tests that replay simulated
-streams through the tracker for each use case; a determinism test (same seed gives identical results); a CLI test;
-and a frozen-seed regression gate that fails CI if the proposed method stops beating the baselines. Static analysis
-by ruff; a coverage gate of 85\%.
+The test suite is made up of unit tests (hypotheses, geometry, state machine and config), scenario/integration tests
+that replay simulated streams through the tracker for each use case, a determinism test (the same seed gives
+identical results), a CLI test, and a frozen-seed regression gate that fails CI if the proposed method ever stops
+beating the baselines. On top of this, static analysis is done by ruff, and there is a coverage gate of 85\%.
 
 \section{Test Cases}
-\begin{longtable}{p{0.09\textwidth}p{0.36\textwidth}p{0.28\textwidth}p{0.12\textwidth}}
+\begin{longtable}{P{0.09\textwidth}P{0.36\textwidth}P{0.28\textwidth}P{0.12\textwidth}}
 \toprule ID & Input / scenario & Expected & Actual\\ \midrule
 UC-03 & 30\,s without moves & zero commits & pass\\
 UC-04 & e2--e4 & committed once, correct board & pass\\
@@ -29,41 +31,50 @@ UC-14 & manual correction then next move & move tracked & pass\\
 --- & real board and phone, one move (d2--d3) & move confirmed & fail (BUG-024)\\
 \bottomrule
 \end{longtable}
-Full list in Appendix~\ref{app:tests} (the repository \texttt{tests/} directory).
+The full list is in Appendix~\ref{app:tests} (the repository \texttt{tests/} directory).
 
 \section{Test Results}\label{sec:results}
-\textbf{Measured on 5 December 2026} on commit \texttt{3229391} (Linux, Python 3.12, Node 22; Stockfish not installed on that machine):
-\texttt{ruff} reports no issues; 197 Python tests were collected, of which 192 passed, 4 were skipped because they need the Stockfish binary,
-and 1 is an expected failure (\texttt{xfail}) that documents under-promotion (BUG-008); line coverage is 92.20\% against a gate of 85\%.
-The 4 skipped tests passed on a Windows machine with Stockfish installed (23 of 23 tests in the two files that contain them, run on 29 November 2026).
-On the frontend, 101 unit tests passed and the 2 end-to-end tests were skipped locally because they need a running server; in CI the
-\texttt{e2e} job installs Stockfish, starts the real API and runs them: they render the real app and drive guest login, live tracking on the
-simulated feed, and PGN review through the UI. Per-file counts and the coverage table are in Appendix~\ref{app:tests}.
-API tests also cover the camera pipeline on synthetic phone views, including a board seen from the black side.
+\textbf{Measured on 5 December 2026} on commit \texttt{3229391} (Linux, Python 3.12 and Node 22, with Stockfish not
+installed on that machine): \texttt{ruff} reports no issues, and 197 Python tests were collected, of which 192 passed,
+4 were skipped because they need the Stockfish binary, and 1 is an expected failure (\texttt{xfail}) that documents
+under-promotion (BUG-008). Line coverage is 92.20\% against a gate of 85\%. The 4 skipped tests passed on a Windows
+machine that had Stockfish installed (23 of 23 tests in the two files that contain them, run on 29 November 2026). On
+the frontend, 101 unit tests passed and the 2 end-to-end tests were skipped locally, since they need a running
+server. However, in CI the \texttt{e2e} job installs Stockfish, starts the real API and runs them, and they render the
+real app and drive guest login, live tracking on the simulated feed, and PGN review through the UI. The per-file counts
+and the coverage table are in Appendix~\ref{app:tests}. The API tests also cover the camera pipeline on synthetic
+phone views, including a board seen from the black side.
 
-\textbf{Evaluation (simulated, held-out seeds, frozen configuration).} Latency is measured from the
-moment the piece is placed. Each condition uses 10 random games of 30 plies or 18 curated special-move games.
+\textbf{Evaluation (simulated, held-out seeds, frozen configuration).} Latency is measured from the moment the piece is
+placed, and each condition uses either 10 random games of 30 plies or 18 curated special-move games.
 Table~\ref{tab:sim} gives the full results.
 {\small\input{tables/results}}
 
 \textbf{Observations.} (1) Frame-only B1 is unusable under hand occlusion (move accuracy 0.07--0.19). (2) Temporal
-confirmation alone (B2) is already strong when errors are independent, but it cannot represent castling, en passant
-(0.81 on special-move games) and degrades sharply under persistent errors (0.30--0.37). (3) Legal constraints alone (B3) fail without
-temporal confirmation because they commit during motion. (4) The proposed B4 reaches move accuracy 1.0 in conditions A--E and H (one dim-light game in B still ended with a wrong final board; we analysed it: all 30 moves were confirmed correctly and the one differing square is an under-promotion, a knight where the tracker assumes a queen (BUG-008), so lighting plays no part) and
-leads the baselines in F and G, but is \emph{not} robust: under persistent errors it reaches 0.83 and 0.70
-move accuracy with 1.4 and 5.1 false confirmations per 100 moves, above our target of $\leq1$.
-(5) The no-mask ablation does slightly better than B4 under persistent errors (0.847 vs.\ 0.826; 0.757 vs.\ 0.699). We
-investigated this on 224 new diagnostic games (seeds not used for tuning or held-out results). With the mask on, B4 sometimes decides while the hand is still on the board
-(34\% of first commits in the random-game test fell during the hand's retreat), and the simulator draws a fresh random label for every hidden square in every frame, which
-flatters ``no mask''. With a hand that keeps one colour per move, as a real hand or sleeve would, the no-mask variant lost 7 points of move accuracy (0.927 vs.\ 1.000) and made
-false confirmations, while the masked variant did not. We therefore report the mask neither as a win nor as harmful: real hands decide this (BUG-016). All of these numbers are simulated.
+confirmation alone (B2) is already strong when the errors are independent, however it cannot represent castling or
+en passant (0.81 on special-move games), and it degrades sharply under persistent errors (0.30--0.37). (3) Legal
+constraints alone (B3) fail without temporal confirmation, because they commit while the hand is still in motion.
+(4) The proposed B4 reaches a move accuracy of 1.0 in conditions A--E and H, and it leads the baselines in F and G.
+One dim-light game in B still ended with a wrong final board, so we analysed it: all 30 moves were confirmed correctly,
+and the one differing square is an under-promotion, a knight where the tracker assumes a queen (BUG-008), so lighting
+plays no part in it. However, B4 is \emph{not} robust, since under persistent errors it reaches 0.83 and 0.70 move
+accuracy with 1.4 and 5.1 false confirmations per 100 moves, which is above our target of $\leq1$.
+(5) The no-mask ablation does slightly better than B4 under persistent errors (0.847 vs.\ 0.826; 0.757 vs.\ 0.699),
+and we investigated this on 224 new diagnostic games (seeds that were not used for tuning or for held-out results).
+With the mask on, B4 sometimes decides while the hand is still on the board (34\% of first commits in the random-game
+test fell during the hand's retreat), and the simulator draws a fresh random label for every hidden square in every
+frame, which flatters ``no mask''. With a hand that keeps one colour per move, as a real hand or sleeve would, the
+no-mask variant lost 7 points of move accuracy (0.927 vs.\ 1.000) and made false confirmations, while the masked
+variant did not. Due to this, we report the mask neither as a win nor as harmful, since only real hands can decide
+this (BUG-016). All of these numbers are simulated.
 
 \section{First Real-Board Runs}\label{sec:realfail}
 \textbf{This is a failure case from one board, one phone and one move. It is not an evaluation result and its numbers must not be quoted as accuracy.}
-Setup: the Android app (Capacitor build) on a real phone held in the hand, the laptop server on the same Wi-Fi, one physical board in the standard start position,
-one test move (d2--d3). The app showed ``Move detected'', then ``Not sure, suggestions paused'', then ``Restore the board''; the move was never recorded.
-Opt-in traces (derived numbers only, no images) of two runs show two independent causes (Table~\ref{tab:real}).
-\begin{longtable}{p{0.44\textwidth}p{0.2\textwidth}p{0.2\textwidth}}
+The setup was the Android app (Capacitor build) on a real phone held in the hand, the laptop server on the same
+Wi-Fi, one physical board in the standard start position, and one test move (d2--d3). The app showed ``Move
+detected'', then ``Not sure, suggestions paused'', and then ``Restore the board'', and the move was never recorded.
+The opt-in traces (derived numbers only, no images) of two runs show two independent causes (Table~\ref{tab:real}).
+\begin{longtable}{P{0.44\textwidth}P{0.2\textwidth}P{0.2\textwidth}}
 \caption{Two real-phone runs on one board (from \texttt{docs/P0-T8\_findings.md}; traces kept locally, not in the repository).}\label{tab:real}\\
 \toprule
 Measurement & Run 2 (normal angle) & Run 3 (phone above the board)\\
@@ -82,28 +93,38 @@ Squares read as pieces \emph{before any move} (confidence $\geq0.70$) & 2 (e3, h
 Moves confirmed & none & none\\
 \bottomrule
 \end{longtable}
-\textbf{Cause 1, frame rate (phone side).} The tracker confirms a change after 8 stable frames and gives up after 6\,s. At about 0.8 frames per second 6\,s holds roughly four frames,
-so a move can never be confirmed: the state goes TRANSITION $\to$ UNCERTAIN $\to$ MANUAL\_CORRECTION, exactly as in the traces. The time is spent on the phone (drawing and JPEG-encoding a 720$\times$1280 frame in the
-Android WebView), not on the server or the network. On synthetic frames the same tracker confirms a move at 3.5 frames per second or more and never at 3 or fewer (simulated check).
-\textbf{Cause 2, square reading (classical classifier on a real board).} Empty squares, mostly dark ones, were read as pieces with 0.8--0.9 confidence from the very first frame, so two of them already count
-as ``two changed squares'' and the tracker reports a move before anything moved. Replaying run~2's real readings at a simulated 7 frames per second still gives no commit.
-\emph{Fixing the frame rate alone would therefore not be enough.} Holding the phone above the board did not remove the misreads; the cause is unconfirmed.
-\textbf{What this shows.} Given evidence it could not explain, the confirmation policy refused to commit and asked for help instead of recording a wrong move: the intended behaviour of the contribution (state integrity under visual uncertainty), seen on real data.
-The weak link is the untrained classical classifier and the phone capture rate, not the tracker, the legality check or the engine.
-\textbf{Status.} Logged as BUG-024 (severity S1). The team decided not to patch it before the FYP-1 final. Planned FYP-2 fixes: faster frame capture (target at least 5 frames per second), change detection against the last confirmed position, and the learned recogniser (Chapter~\ref{ch:fyp2plan}).
+\textbf{Cause 1, frame rate (phone side).} The tracker confirms a change after 8 stable frames and gives up after
+6\,s, and at about 0.8 frames per second those 6\,s hold only roughly four frames, so a move can never be confirmed.
+The state goes TRANSITION $\to$ UNCERTAIN $\to$ MANUAL\_CORRECTION, which is exactly what the traces show. The time is
+spent on the phone (drawing and JPEG-encoding a 720$\times$1280 frame in the Android WebView), and not on the server or
+the network. On synthetic frames the same tracker confirms a move at 3.5 frames per second or more, and never at 3 or
+fewer (simulated check).
+\textbf{Cause 2, square reading (classical classifier on a real board).} Empty squares, mostly dark ones, were read as
+pieces with 0.8--0.9 confidence from the very first frame, so two of them already count as ``two changed squares''
+and the tracker reports a move before anything has moved. Replaying run~2's real readings at a simulated 7 frames per
+second still gives no commit, so \emph{fixing the frame rate alone would not be enough}. Holding the phone above the
+board did not remove the misreads either, and the cause of this is still unconfirmed.
+\textbf{What this shows.} Given evidence that it could not explain, the confirmation policy refused to commit and
+asked for help instead of recording a wrong move, which is the intended behaviour of the contribution (state integrity
+under visual uncertainty), now seen on real data. The weak links are the untrained classical classifier and the phone
+capture rate, and not the tracker, the legality check or the engine.
+\textbf{Status.} Logged as BUG-024 (severity S1). The team decided not to patch it before the FYP-1 final, and the
+planned FYP-2 fixes are faster frame capture (a target of at least 5 frames per second), change detection against the
+last confirmed position, and the learned recogniser (Chapter~\ref{ch:fyp2plan}).
 
 \section{Acceptance Testing / Validation}
-Not yet performed. Planned: 8--12 players set up, calibrate, play 10 moves, trigger an occlusion and resolve an
-uncertainty (Section~\ref{sec:valplan}).
+This has not been performed yet. The plan is for 8--12 players to set up the board, calibrate, play 10 moves, trigger
+an occlusion and resolve an uncertainty (Section~\ref{sec:valplan}).
 
 \section{Edge and Failure Cases}
-Illegal physical moves, unresolved conflicts, ambiguous source/destination, missed plies and blurred frames are covered.
-Covered only on one real board and one move: the first real-phone runs (Section~\ref{sec:realfail}). Not covered: real hands and sleeves, other boards and piece materials, other lighting, under-promotion (needs piece classification), a board that is moved or rotated mid-game (LOST\_BOARD is
-implemented as a state but has no vision trigger yet), multiple simultaneous hands, and a player correcting a
-move mid-way.
+Illegal physical moves, unresolved conflicts, ambiguous source/destination, missed plies and blurred frames are all
+covered. The first real-phone runs are covered on solely one real board and one move (Section~\ref{sec:realfail}).
+Not covered yet are real hands and sleeves, other boards and piece materials, other lighting, under-promotion (which
+needs piece classification), a board that is moved or rotated mid-game (LOST\_BOARD is implemented as a state but has
+no vision trigger yet), multiple hands at the same time, and a player correcting a move half-way through.
 
 \section{Defects and Corrective Actions}
-\begin{longtable}{p{0.06\textwidth}p{0.4\textwidth}p{0.4\textwidth}}
+\begin{longtable}{P{0.06\textwidth}P{0.4\textwidth}P{0.4\textwidth}}
 \toprule \# & Defect found & Corrective action\\ \midrule
 1 & Stability window of 0.5\,s was longer than 8 frames at 15 FPS (0.47\,s): confirmations only happened after a dropped frame stretched the span & Default set to 0.4\,s; lesson: derive time windows from frame rate\\
 2 & Simulator noise was independent per frame, so B4 scored 100\% even at 15\% frame error: benchmark saturated & Added persistent-error noise, the realistic failure mode; reported separately\\
@@ -119,6 +140,8 @@ move mid-way.
 \end{longtable}
 
 \section{Current Validation Status}
-Validated: logic correctness on simulated streams and unit/scenario tests. \textbf{Partly validated:} the first real-board runs failed to confirm a move and are documented as a failure case (Section~\ref{sec:realfail}). \textbf{Not validated:} any claim about
-other boards, other cameras, real hands, other piece materials, other lighting, end-to-end phone latency or users. The simulator is a debugging
-and stress tool (dataset D0/D4), not evidence for the final claims.
+\textbf{Validated:} logic correctness on simulated streams, and the unit and scenario tests. \textbf{Partly
+validated:} the first real-board runs failed to confirm a move, and they are documented as a failure case
+(Section~\ref{sec:realfail}). \textbf{Not validated:} any claim about other boards, other cameras, real hands, other
+piece materials, other lighting, end-to-end phone latency, or users. The simulator is a debugging and stress tool
+(dataset D0/D4), and it is not evidence for the final claims.

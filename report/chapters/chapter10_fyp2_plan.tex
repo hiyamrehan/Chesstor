@@ -1,21 +1,23 @@
 \chapter{Remaining FYP Plan}\label{ch:fyp2plan}
 \section{Remaining Scope}
-The scope split between FYP-1 and FYP-2 was agreed with the supervisor (Section~\ref{sec:iter2}). FYP-1 delivered board
-tracking and move confirmation, the live application with the overlay, Stockfish analysis, PGN review, templated tutor
-feedback, the local game store and the real-data tooling (Chapter~\ref{ch:iter2}). FYP-2 covers what was moved there and
-what the first real-board runs showed is still missing:
+The split of scope between FYP-1 and FYP-2 was agreed with the supervisor (Section~\ref{sec:iter2}). FYP-1 delivered
+board tracking and move confirmation, the live application with the overlay, Stockfish analysis, PGN review, templated
+tutor feedback, the local game store, and the real-data tooling (Chapter~\ref{ch:iter2}). FYP-2 covers 2 things: the
+work that was moved there, and what the first real-board runs showed is still missing. These are:
 \begin{itemize}
-\item \textbf{Real-board move confirmation.} Moves are not yet confirmed on a real board (Section~\ref{sec:realfail}). This is
-the first FYP-2 task: a faster phone capture rate, then change detection against the last confirmed position.
-\item \textbf{Learned piece recogniser and fully automatic board detection}, replacing the classical baseline and the
-calibration assist, chosen on real data.
-\item \textbf{Video-file analysis} (FR-4.1c), which needs automatic board detection on recorded video.
-\item \textbf{Game history and analytics screens} (FR-4.1d, FR-4.1e) built on the local game store.
-\item \textbf{Real-data testing}: datasets, frozen-configuration evaluation, phone latency and a long session (NFR-R3, NFR-P1, NFR-P2).
+\item \textbf{Real-board move confirmation.} Moves are not confirmed on a real board yet (Section~\ref{sec:realfail}).
+This is the first FYP-2 task. It needs a faster phone capture rate first, and then change detection against the last
+confirmed position.
+\item \textbf{A learned piece recogniser and fully automatic board detection.} These replace the classical baseline
+and the calibration assist, and they will be chosen using real data.
+\item \textbf{Video-file analysis} (FR-4.1c). This needs automatic board detection to work on recorded video.
+\item \textbf{Game history and analytics screens} (FR-4.1d, FR-4.1e), built on top of the local game store.
+\item \textbf{Real-data testing}: datasets, frozen-configuration evaluation, phone latency, and a long session
+(NFR-R3, NFR-P1, NFR-P2).
 \end{itemize}
 
 \section{Remaining Modules and Features}
-\begin{longtable}{p{0.25\textwidth}p{0.48\textwidth}p{0.17\textwidth}}
+\begin{longtable}{P{0.25\textwidth}P{0.48\textwidth}P{0.17\textwidth}}
 \toprule Module & FYP-2 work & Owner\\ \midrule
 Vision & Change detection against the last confirmed position; learned recogniser; automatic board detection and \texttt{LOST\_BOARD} re-detection (BUG-007) & Huzaifa\\
 State tracking & Time-based stability window (if the capture rate stays low); re-run of the frozen evaluation after any tracker change; under-promotion (BUG-008) & Hiyam\\
@@ -26,30 +28,34 @@ Evaluation & Datasets D1--D4, held-out runs, ablations, acceptance study & All\\
 \end{longtable}
 
 \section{Remaining Iterations}
-\textbf{Iteration 3 (first half of FYP-2):} real-board move confirmation (capture rate, change detection), real-data
-collection under the data protocol, history and analytics screens. \textbf{Iteration 4 (second half of FYP-2):} learned
-recogniser and automatic board detection, video-file analysis, frozen-configuration evaluation on held-out real data,
-phone profiling, acceptance study and final report.
+FYP-2 has 2 iterations. \textbf{Iteration 3 (first half of FYP-2):} real-board move confirmation (capture rate and
+change detection), real-data collection under the data protocol, and the history and analytics screens.
+\textbf{Iteration 4 (second half of FYP-2):} the learned recogniser and automatic board detection, video-file
+analysis, frozen-configuration evaluation on held-out real data, phone profiling, the acceptance study, and the final
+report.
 
 \section{Implementation Plan}
-Keep the tracker interface (\texttt{ObservationFrame}) fixed so the observer can be replaced without changing the core.
-First make the existing pipeline work on a real board: measure the capture rate with the trace tool and raise it to at
-least 5 frames per second, then report which squares changed since the last confirmed position instead of what is on
-them. Then replace the classical observer by a learned model chosen empirically (classifier vs.\ detector vs.\ hybrid).
-The app keeps talking to the Python service on a laptop; on-device conversion is attempted only after that works.
+The tracker interface (\texttt{ObservationFrame}) stays fixed, so the observer can be replaced without changing the
+core. The first step is making the existing pipeline work on a real board. To do this, we will measure the capture
+rate with the trace tool and raise it to at least 5 frames per second. After that, the observer will report which
+squares changed since the last confirmed position, instead of what is on each square. The next step is replacing the
+classical observer with a learned model, chosen by experiment (classifier vs.\ detector vs.\ hybrid). The app will
+keep talking to the Python service on a laptop, and on-device conversion will only be attempted once that works.
 
 \section{Testing and Validation Plan}\label{sec:valplan}
-Collect datasets D1--D4 (controlled board, held-out boards, full live games with ground-truth timestamps,
-disturbance sequences) across boards and materials (wood, plastic, glass), camera angles (top-down to 45$^\circ$),
-lighting, occlusions and camera shake; split by board and session; freeze parameters before the held-out run;
-repeat B1--B4 on real data; add phone profiling and an acceptance study.
+We will collect 4 datasets, D1--D4: a controlled board, held-out boards, full live games with ground-truth timestamps,
+and disturbance sequences. They will cover different boards and materials (wood, plastic, glass), camera angles (from
+top-down to 45$^\circ$), lighting, occlusions, and camera shake. The data is split by board and by session, and the
+parameters are frozen before the held-out run. B1--B4 are then repeated on the real data, and phone profiling and an
+acceptance study are added on top.
 
 \section{Deployment Plan}
-Stage A laptop/webcam; B phone streaming to local processing; C model conversion; D on-device benchmark;
-E end-to-end on phone. If on-device inference is not feasible, we will state honestly that a local server is required.
+Deployment happens in 5 stages: A, laptop and webcam; B, the phone streaming to local processing; C, model conversion;
+D, an on-device benchmark; and E, end-to-end on the phone. If on-device inference turns out not to be feasible, we
+will state this honestly, that is, that a local server is required.
 
 \section{Tentative Timeline}
-Figure~\ref{fig:gantt} shows the plan by semester week; dates are fixed once the FYP-2 calendar is published.
+Figure~\ref{fig:gantt} shows the plan by semester week. The dates will be fixed once the FYP-2 calendar is published.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/gantt_fyp2.pdf}
@@ -57,5 +63,6 @@ Figure~\ref{fig:gantt} shows the plan by semester week; dates are fixed once the
 \end{figure}
 
 \section{Expected Final Deliverables}
-Working phone application, versioned code and CI/CD, real-board dataset and protocol, frozen-config evaluation
-with ablations and failure analysis, acceptance results, final report and demo.
+At the end of FYP-2 we will deliver: a working phone application, versioned code with CI/CD, a real-board dataset
+and its protocol, a frozen-configuration evaluation with ablations and failure analysis, the acceptance results, and
+the final report and demo.

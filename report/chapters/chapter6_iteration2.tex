@@ -1,19 +1,21 @@
 \chapter{Iteration 2: Design and Implementation}\label{ch:iter2}
 \section{Iteration Objectives}
-Make the core usable in a live application and find out, as early as possible, what fails on a real board. Concretely: a live
-screen that runs on a phone, an overlay that shows the tracked state and the engine's advice, a calibration that does not depend
-on the user tapping four corners perfectly, a way to keep the board locked while the phone moves, and the data and diagnostic tools
-that real-board work needs.
+The aim of this iteration was to make the core usable in a live application, and to find out as early as possible
+what fails on a real board. Concretely, this meant a live screen that runs on a phone, an overlay that shows the
+tracked state and the engine's advice, a calibration that does not depend on the user tapping four corners perfectly,
+a way of keeping the board locked while the phone moves, and the data and diagnostic tools that real-board work needs.
 
 \section{Selected Use Cases / Features}
-Live tracking and coaching (UC-03 to UC-14 through the live screen), board calibration with assistance, overlay Stages 1--3,
-PGN review with Stockfish, templated tutor feedback, local game store with consent and delete, and the real-data tooling (replay,
-validator, trace). The full requirement-to-evidence mapping is in Section~\ref{sec:traceability}. Items agreed with the supervisor
-as FYP-2 work are listed in Chapter~\ref{ch:fyp2plan}.
+The features selected for this iteration were live tracking and coaching (UC-03 to UC-14 through the live screen),
+board calibration with assistance, overlay Stages 1--3, PGN review with Stockfish, templated tutor feedback, a local
+game store with consent and delete, and the real-data tooling (replay, validator and trace). The full
+requirement-to-evidence mapping is in Section~\ref{sec:traceability}, and the items agreed with the supervisor as
+FYP-2 work are listed in Chapter~\ref{ch:fyp2plan}.
 
 \section{Design Changes Since the Mid Evaluation}
-Table~\ref{tab:changes} lists what changed in the design and why; the architecture and component tables in Chapter~5 reflect these changes.
-\begin{longtable}{p{0.27\textwidth}p{0.36\textwidth}p{0.27\textwidth}}
+Table~\ref{tab:changes} lists what changed in the design and the reason for each change, and the architecture and
+component tables in Chapter~5 already reflect these changes.
+\begin{longtable}{P{0.27\textwidth}P{0.36\textwidth}P{0.27\textwidth}}
 \caption{Design changes since the mid evaluation.}\label{tab:changes}\\
 \toprule Change & Reason & Where it shows\\ \midrule
 \endfirsthead
@@ -31,80 +33,119 @@ Camera view kept letter-boxed (\texttt{contain}) & Full-screen crop made calibra
 \end{longtable}
 
 \section{Design}
-The live path is: phone camera frame $\to$ the user locks the board (assisted taps, or the suggested outline) $\to$ the server tries the four rotations of the
-corners and keeps the one where the standard starting position is recognised (this also fixes board orientation and which side is white; the pass mark is a match on
-at least 60 of 64 squares) $\to$ for every frame: re-track the board, rectify, cut 64 crops, classify each square (empty, white, black), mask squares a hand covers
-$\to$ \texttt{Tracker.update} $\to$ when a move is confirmed, Stockfish analyses the new position in a background thread $\to$ the app shows the status, highlights,
-arrows and evaluation chip. A simulated session replays a synthetic game with hand occlusion through the same tracker, so the interface can be demonstrated without a camera.
-See Chapter~5 for the diagrams.
+The live path works as follows: phone camera frame $\to$ the user locks the board (with assisted taps, or by using
+the suggested outline) $\to$ the server tries the four rotations of the corners and keeps the one where the standard
+starting position is recognised, which also fixes the board orientation and which side is white (the pass mark is a
+match on at least 60 of 64 squares) $\to$ for every frame: re-track the board, rectify it, cut 64 crops, classify each
+square (empty, white, black) and mask the squares that a hand covers $\to$ \texttt{Tracker.update} $\to$ when a move is
+confirmed, Stockfish analyses the new position in a background thread $\to$ the app shows the status, highlights,
+arrows and evaluation chip. A simulated session replays a synthetic game with hand occlusion through the same
+tracker, so the interface can be demonstrated even without a camera. The diagrams are in Chapter~5.
 
 \section{Implementation}\label{sec:impl2}
-The package \texttt{chesstor} gained these modules in this iteration (the author of each commit is in Table~\ref{tab:delivered}):
+The package \texttt{chesstor} gained the following modules in this iteration (the author of each commit is listed in
+Table~\ref{tab:delivered}):
 \begin{itemize}
-\item \texttt{vision/detect.py} --- \emph{calibration assist}. Three pure functions of one frame: \texttt{detect\_board} finds the playing area with no taps (OpenCV chessboard-pattern search, then edge silhouettes checked by a checker-pattern test); \texttt{refine\_corners} snaps four rough taps onto the real board edge by a grid-alignment search; \texttt{diagnose} explains in plain words why four corners will or will not calibrate. An API route \texttt{POST /api/sessions/\{id\}/detect} serves it and never locks a session; the live screen draws the outline and judges the four taps. Validated on synthetic renders only (16 tests).
-\item \texttt{vision/retrack.py} --- \emph{re-tracking} (BUG-007). On a keyframe it picks corner features inside the board outline, follows them to the current frame with pyramidal Lucas--Kanade optical flow (keeping only points whose backward flow returns to the start), and fits one homography with RANSAC, because the board is a plane; the locked corners follow the board so the 64 crops stay on their squares (10 tests).
-\item \texttt{replay.py} --- \emph{replay harness}. Recorded frames go through the same \texttt{LiveSession} as the live app (calibration, rectification, quality gate, mask, classifier, tracker); only the engine is off, so there is no second copy of the live logic. The observation stream (64$\times$3 probabilities, visible mask, quality per frame) is stored so any tracker configuration can be re-run on it (13 tests). No real recording exists yet.
-\item \texttt{trace.py} --- \emph{opt-in diagnostics}. Off unless the environment variable \texttt{CHESSTOR\_TRACE\_DIR} is set; then each camera session writes one line per frame with the derived observation, the re-tracking result and the tracker events. No pixels, no video (3 tests). \texttt{scripts/trace\_report.py} summarises a trace and \texttt{load\_trace} replays it offline.
-\item \texttt{tutor.py} --- \emph{templated feedback}: every sentence is a deterministic template filled with numbers that Stockfish produced (33 tests).
-\item \texttt{store.py} --- \emph{local game store} (SQLite, standard library): nothing is saved before consent is recorded; only derived state (moves, FEN, engine numbers) is stored, with no column for images or video; the owner can delete one game or everything (12 tests).
-\item \texttt{dataset.py} --- \emph{recording validator}: a recording fails if metadata or the consent id is missing, the move list is not legal, the replayed final position disagrees with the recorded one, a board appears in both tuning and held-out data, or the recording folder is tracked by git (25 tests).
+\item \texttt{vision/detect.py} --- \emph{calibration assist}. This consists of three pure functions of one frame.
+\texttt{detect\_board} finds the playing area with no taps at all (an OpenCV chessboard-pattern search, followed by
+edge silhouettes checked with a checker-pattern test), \texttt{refine\_corners} snaps four rough taps onto the real
+board edge using a grid-alignment search, and \texttt{diagnose} explains in plain words why four corners will or will
+not calibrate. An API route, \texttt{POST /api/sessions/\{id\}/detect}, serves it and never locks a session, and the
+live screen draws the outline and judges the four taps. It has been validated on synthetic renders only (16 tests).
+\item \texttt{vision/retrack.py} --- \emph{re-tracking} (BUG-007). On a keyframe it picks corner features inside the
+board outline and follows them to the current frame with pyramidal Lucas--Kanade optical flow, keeping only the
+points whose backward flow returns to the start. It then fits one homography with RANSAC, since the board is a plane,
+and the locked corners follow the board so that the 64 crops stay on their squares (10 tests).
+\item \texttt{replay.py} --- \emph{replay harness}. Recorded frames go through the exact same \texttt{LiveSession} as
+the live app (calibration, rectification, quality gate, mask, classifier and tracker), with solely the engine turned
+off, so there is no second copy of the live logic. The observation stream (64$\times$3 probabilities, visible mask
+and quality per frame) is stored, so that any tracker configuration can be re-run on it (13 tests). No real
+recording exists yet.
+\item \texttt{trace.py} --- \emph{opt-in diagnostics}. It stays off unless the environment variable
+\texttt{CHESSTOR\_TRACE\_DIR} is set, and when it is set each camera session writes one line per frame with the
+derived observation, the re-tracking result and the tracker events, with no pixels and no video (3 tests).
+\texttt{scripts/trace\_report.py} summarises a trace, and \texttt{load\_trace} replays it offline.
+\item \texttt{tutor.py} --- \emph{templated feedback}: every sentence is a deterministic template filled with numbers
+that Stockfish produced (33 tests).
+\item \texttt{store.py} --- \emph{local game store} (SQLite, standard library). Nothing is saved before consent is
+recorded, only derived state (moves, FEN and engine numbers) is stored with no column for images or video, and the
+owner can delete one game or everything (12 tests).
+\item \texttt{dataset.py} --- \emph{recording validator}: a recording fails if its metadata or consent id is missing,
+if the move list is not legal, if the replayed final position disagrees with the recorded one, if a board appears in
+both the tuning and the held-out data, or if the recording folder is tracked by git (25 tests).
 \end{itemize}
-The web and phone app (React 19, Vite, Tailwind; Capacitor for Android) has a live screen (camera or simulated feed), PGN review, the overlay in three stages (board geometry and projection; status badge and highlights with a gate that hides advice while the state is uncertain; arrows and the evaluation chip), and guest login. The CI workflow runs \texttt{ruff}, the Python tests with an 85\% coverage gate, a frozen-seed regression gate, the frontend type check, tests and build, and an end-to-end test against the real API; a CD workflow packages release artefacts.
+The web and phone app (React 19, Vite and Tailwind, with Capacitor for Android) has a live screen (camera or simulated
+feed), PGN review, guest login, and the overlay in three stages: board geometry and projection; the status badge and
+highlights, with a gate that hides advice while the state is uncertain; and the arrows and evaluation chip. The CI
+workflow runs \texttt{ruff}, the Python tests with an 85\% coverage gate, a frozen-seed regression gate, the frontend
+type check, tests and build, and an end-to-end test against the real API, while a CD workflow packages the release
+artefacts.
 
 \section{Completed Features / Module}
-Live screen with calibration assist and re-tracking; overlay Stages 1--3; PGN review; templated tutor feedback; local store with consent and delete; replay harness; recording validator;
-trace diagnostics; CI/CD; and the Iteration~1 core (state machine, hypotheses, evaluation harness). \textbf{Not implemented} (FYP-2): video-file analysis, history and analytics screens,
-the learned recogniser, fully automatic board detection, real-data evaluation.
+The completed features are the live screen with calibration assist and re-tracking, overlay Stages 1--3, PGN review,
+templated tutor feedback, the local store with consent and delete, the replay harness, the recording validator, trace
+diagnostics, CI/CD, and the Iteration~1 core (state machine, hypotheses and evaluation harness). \textbf{Not
+implemented} (FYP-2): video-file analysis, the history and analytics screens, the learned recogniser, fully automatic
+board detection, and real-data evaluation.
 
 \section{Core Tracker (from Iteration 1, unchanged)}
 \subsection*{Technical implementation details}
 \textbf{Observation.} Each frame carries a $64\times3$ probability matrix (empty/white/black), a per-square
 visibility mask and a quality score. \textbf{Aggregation.} Over a window of the last $N=8$ frames we average the
-log-probability per square, counting only frames where the square is visible; squares visible in fewer than half of
-the frames contribute nothing. \textbf{Stability.} The window is stable if it spans at least 0.4\,s and the
-argmax labels of its first and second halves differ in at most one visible square. \textbf{Hypotheses.} The null
-hypothesis (no move) plus every distinct legal one- and two-ply sequence from the trusted position; each
-hypothesis carries the predicted $64$ labels obtained by actually pushing the moves, so castling, en passant and
-captures need no special code. Hypotheses with identical labels (the four promotions) collapse to the queen.
-\textbf{Score.} $\mathrm{score}(h)=\sum_{s\in\text{visible}}\overline{\log p}_s(\ell^h_s)$, i.e.\ the mean-log-likelihood
-of the predicted labels.
+log-probability per square, counting only the frames where that square is visible, and squares that are visible in
+fewer than half of the frames contribute nothing. \textbf{Stability.} The window is stable if it spans at least
+0.4\,s and the argmax labels of its first and second halves differ in at most one visible square.
+\textbf{Hypotheses.} The null hypothesis (no move) plus every distinct legal one- and two-ply sequence from the trusted
+position. Each hypothesis carries the predicted $64$ labels obtained by actually pushing the moves, so castling, en
+passant and captures need no special code, and hypotheses with identical labels (the four promotions) collapse to the
+queen. \textbf{Score.} $\mathrm{score}(h)=\sum_{s\in\text{visible}}\overline{\log p}_s(\ell^h_s)$, i.e.\ the
+mean-log-likelihood of the predicted labels.
 
 \subsection*{Algorithms and technical decisions}
-\textbf{Confirmation rule.} Let $m$ be the gap between the best and runner-up hypotheses and $u$ the number of
+\textbf{Confirmation rule.} Let $m$ be the gap between the best and runner-up hypotheses, and $u$ the number of
 visible squares where the best hypothesis' label is worse than the observed best label by more than 1.5 nats
-(``unexplained''). Commit if $m\geq m_0+\lambda u$ with $m_0=2.5$, $\lambda=1.0$ and $u\le g$. Gates are tried in
-order: ($g=1$, one ply), ($g=1$, two plies), then ($g=5$, one ply), ($g=5$, two plies). The strict gates prefer a
-hypothesis that explains everything (including a missed move); the relaxed gates tolerate persistent per-square
-errors but demand more margin. If the best hypothesis is the null hypothesis the change is a transient and the
-state returns to TRACKING. Otherwise the system is UNCERTAIN, re-evaluated every frame, and after 8\,s requests
-manual correction. \textbf{Tuning.} $g$ and $\lambda$ were tuned on development seeds 110--113 only and then frozen;
-all results in Chapter~7 use fresh seeds 200--207. \textbf{Baselines} are the same code with switches:
-B1 no temporal window, no rules, no mask; B2 temporal+mask, naive source/destination diff; B3 rules only; B4 all.
+(``unexplained''). The tracker commits if $m\geq m_0+\lambda u$ with $m_0=2.5$, $\lambda=1.0$ and $u\le g$. The gates
+are tried in order: ($g=1$, one ply), ($g=1$, two plies), then ($g=5$, one ply), ($g=5$, two plies). The strict gates
+prefer a hypothesis that explains everything (including a missed move), while the relaxed gates tolerate persistent
+per-square errors but demand more margin in return. If the best hypothesis is the null hypothesis, the change is a
+transient and the state returns to TRACKING. Otherwise the system is UNCERTAIN, is re-evaluated every frame, and
+requests manual correction after 8\,s. \textbf{Tuning.} $g$ and $\lambda$ were tuned on development seeds 110--113
+only and then frozen, and all of the results in Chapter~7 use fresh seeds 200--207. \textbf{Baselines} are the same
+code with switches: B1 has no temporal window, no rules and no mask; B2 has temporal+mask with a naive
+source/destination diff; B3 has rules only; and B4 has everything.
 
 
 \section{Tools, Frameworks and Technologies}\label{sec:tools2}
-Python, python-chess, NumPy, OpenCV, PyYAML, pytest, pytest-cov, ruff, GitHub Actions, Stockfish (via UCI), LaTeX, FastAPI, React 19, Vite, Tailwind CSS, Capacitor with Android Studio
-(phone packaging), Vitest, SQLite. Planned: PyTorch (training) and ONNX/TFLite (mobile inference). The proposal listed Flutter; the supervisor confirmed React with Capacitor. Tool and AI use is
-disclosed in Section~\ref{sec:ai-disclosure} and Form~13 (Appendix~\ref{app:form13}).
+Python, python-chess, NumPy, OpenCV, PyYAML, pytest, pytest-cov, ruff, GitHub Actions, Stockfish (via UCI), LaTeX,
+FastAPI, React 19, Vite, Tailwind CSS, Capacitor with Android Studio (phone packaging), Vitest and SQLite. PyTorch
+(training) and ONNX/TFLite (mobile inference) are planned. The proposal listed Flutter, however the supervisor
+confirmed React with Capacitor instead. Tool and AI use is disclosed in Section~\ref{sec:ai-disclosure} and in
+Form~13 (Appendix~\ref{app:form13}).
 
 \section{Demonstration Evidence}
-The live demo uses the \textbf{simulated feed}: a synthetic game with hand occlusion replayed through the real tracker, API and overlay. It is labelled as simulated in the demonstration and in this report.
-Figure~\ref{fig:overlay} shows the overlay geometry on synthetic views in three board orientations. Real-phone evidence is Section~\ref{sec:realfail}.
+The live demo uses the \textbf{simulated feed}, which is a synthetic game with hand occlusion replayed through the real
+tracker, API and overlay, and it is labelled as simulated both in the demonstration and in this report.
+Figure~\ref{fig:overlay} shows the overlay geometry on synthetic views in three board orientations, and the
+real-phone evidence is in Section~\ref{sec:realfail}.
 \begin{figure}[ht]\centering
 \includegraphics[width=\textwidth]{figures/overlay_geometry.png}
 \caption{Overlay geometry check on \emph{synthetic} renders: white at the bottom, white at the top (180$^\circ$) and a phone held sideways (90$^\circ$). The green outline is the locked board; the marker shows the a1/h8 squares after projection. Not a real camera.}\label{fig:overlay}
 \end{figure}
 
 \section{Iteration Outcome}
-The live application runs end to end on the simulated feed and has been installed and run on a real phone. Measured on 5 December 2026 (Appendix~\ref{app:tests}): 192 Python tests passed (4 need Stockfish and were skipped on that machine,
-1 expected failure), 92.20\% line coverage, and 101 frontend unit tests passed. The first real-board runs did \emph{not} confirm a move (Section~\ref{sec:realfail}); the cause is understood and the fix is the first FYP-2 task.
+The live application runs end to end on the simulated feed, and it has been installed and run on a real phone. The
+measurements from 5 December 2026 (Appendix~\ref{app:tests}) are 192 Python tests passed (4 need Stockfish and were
+skipped on that machine, and 1 is an expected failure), 92.20\% line coverage, and 101 frontend unit tests passed.
+However, the first real-board runs did \emph{not} confirm a move (Section~\ref{sec:realfail}); the cause is
+understood, and fixing it is the first FYP-2 task.
 
 \section{Setup and Reproducibility}\label{sec:setup}
-This section lists what is needed to rebuild Chesstor from a clean clone, run it, and reproduce the simulated results in
-Table~\ref{tab:sim}. The same steps are kept in the repository README and in \texttt{app/README.md}.
+This section lists everything that is needed to rebuild Chesstor from a clean clone, run it, and reproduce the
+simulated results in Table~\ref{tab:sim}. The same steps are also kept in the repository README and in
+\texttt{app/README.md}.
 
 \subsection*{Requirements}
-\begin{longtable}{p{0.22\textwidth}p{0.7\textwidth}}
+\begin{longtable}{P{0.22\textwidth}P{0.7\textwidth}}
 \caption{Software and hardware needed to build and run Chesstor.}\label{tab:requirements-sw}\\
 \toprule \textbf{Component} & \textbf{Version and notes}\\ \midrule
 \endfirsthead
@@ -123,8 +164,8 @@ Wi-Fi network.\\
 \end{longtable}
 
 \subsection*{Install and check}
-From a terminal (Windows PowerShell shown; on Linux or macOS activate the virtual environment with
-\texttt{source .venv/bin/activate}):
+From a terminal (Windows PowerShell is shown; on Linux or macOS the virtual environment is activated with
+\texttt{source .venv/bin/activate} instead):
 {\small
 \begin{verbatim}
 git clone https://github.com/hiyamrehan/Chesstor.git
@@ -142,12 +183,12 @@ npm test            # 2 e2e tests skip without a server
 npm run build
 \end{verbatim}
 }
-The expected outcome of these commands, with counts and coverage, is recorded in Appendix~\ref{app:tests}. The
+The expected outcome of these commands, with the counts and coverage, is recorded in Appendix~\ref{app:tests}. The
 end-to-end tests run against a real server with \texttt{CHESSTOR\_E2E\_URL=http://127.0.0.1:8000 npm test}
 (\texttt{docs/TESTING.md}).
 
 \subsection*{Configuration}
-\begin{longtable}{p{0.28\textwidth}p{0.64\textwidth}}
+\begin{longtable}{P{0.28\textwidth}P{0.64\textwidth}}
 \caption{Configuration files and environment variables.}\label{tab:config}\\
 \toprule \textbf{File or variable} & \textbf{Purpose}\\ \midrule
 \endfirsthead
@@ -166,8 +207,8 @@ images), used for the diagnosis in Section~\ref{sec:realfail}.\\
 \end{longtable}
 
 \subsection*{Running the system}
-The core always runs on the laptop; the phone captures frames and shows the overlay (Section~\ref{sec:arch}). Three
-ways to run it:
+The core always runs on the laptop, while the phone captures the frames and shows the overlay
+(Section~\ref{sec:arch}). There are three ways to run it:
 
 \textbf{A. Laptop browser} (laptop webcam or the simulated demo feed):
 {\small
@@ -177,7 +218,7 @@ cd app && npm run dev               # terminal 2: app on http://localhost:8443
 \end{verbatim}
 }
 \textbf{B. Android app} (the set-up used for the real-phone runs in Section~\ref{sec:realfail}). The first two app
-commands are needed once per clone:
+commands are only needed once per clone:
 {\small
 \begin{verbatim}
 chesstor serve --host 0.0.0.0 --port 8000   # laptop
@@ -188,35 +229,36 @@ npm run cap:phone                  # build, sync, open Android Studio
 \end{verbatim}
 }
 In Android Studio, select the phone and press Run. If the app cannot reach the server, open
-\texttt{http://<laptop IPv4>:8000/api/health} in the phone's browser: if that fails the cause is the network (Wi-Fi,
-\texttt{--host 0.0.0.0}, Windows Firewall on port 8000); if it works, the IP in \texttt{.env.phone} is wrong and the
-app must be rebuilt.
+\texttt{http://<laptop IPv4>:8000/api/health} in the phone's browser. If that fails, the cause is the network (Wi-Fi,
+\texttt{-{}-host 0.0.0.0}, or Windows Firewall on port 8000), and if it works, the IP in \texttt{.env.phone} is wrong
+and the app has to be rebuilt.
 
 \textbf{C. Phone browser.} Browsers only allow the camera over HTTPS, so this mode serves the built app and the API
-from one port (\texttt{chesstor serve --port 8000 --static app/dist}) behind an HTTPS tunnel
-(\texttt{cloudflared tunnel --url http://localhost:8000}). The README gives the exact steps. Anyone with the tunnel URL
-can reach the server while it runs, so it is closed after use.
+from one port (\texttt{chesstor serve -{}-port 8000 -{}-static app/dist}) behind an HTTPS tunnel
+(\texttt{cloudflared tunnel -{}-url http://localhost:8000}). The README gives the exact steps. Anyone with the tunnel
+URL can reach the server while it is running, so the tunnel is closed after use.
 
 \subsection*{Reproducing the simulated results}
-Table~\ref{tab:sim} is produced by the following commands. They use the frozen thresholds and the held-out seeds
-200--207; seeds 110--113 were used for tuning and 120--127 for diagnosis, and neither is reused as a test set
-(\texttt{docs/EVALUATION.md}).
+Table~\ref{tab:sim} is produced by the following commands, which use the frozen thresholds and the held-out seeds
+200--207. Seeds 110--113 were used for tuning and 120--127 for diagnosis, and neither of them is reused as a test set
+(\texttt{docs/EVALUATION.md}). Long commands are wrapped with a trailing \texttt{\textbackslash} (in PowerShell, use a
+backtick instead, or type each command on one line).
 {\small
 \begin{verbatim}
 chesstor evaluate --games 10 --plies 30 --seed 200 --out results/A_random_normal.json
-chesstor evaluate --games 10 --plies 30 --seed 201 --lighting dim
+chesstor evaluate --games 10 --plies 30 --seed 201 --lighting dim \
     --out results/B_random_dim.json
-chesstor evaluate --games 10 --plies 30 --seed 202 --lighting glare
+chesstor evaluate --games 10 --plies 30 --seed 202 --lighting glare \
     --out results/C_random_glare.json
-chesstor evaluate --scenario special --games 18 --seed 203
+chesstor evaluate --scenario special --games 18 --seed 203 \
     --out results/D_special_normal.json
-chesstor evaluate --scenario special --games 18 --seed 204 --lighting dim
+chesstor evaluate --scenario special --games 18 --seed 204 --lighting dim \
     --out results/E_special_dim.json
-chesstor evaluate --scenario special --games 18 --seed 205 --persist 0.02
+chesstor evaluate --scenario special --games 18 --seed 205 --persist 0.02 \
     --out results/F_special_persist2.json
-chesstor evaluate --games 10 --plies 30 --seed 206 --persist 0.03
+chesstor evaluate --games 10 --plies 30 --seed 206 --persist 0.03 \
     --out results/G_random_persist3.json
-chesstor evaluate --scenario special --games 18 --seed 207 --flip-prob 0.08 --mask-miss 0.3
+chesstor evaluate --scenario special --games 18 --seed 207 --flip-prob 0.08 --mask-miss 0.3 \
     --out results/H_special_stress.json
 python scripts/results_to_latex.py results report/tables/results.tex
 \end{verbatim}

@@ -1,7 +1,8 @@
 \chapter{Detailed Test Cases and Test Evidence}\label{app:tests}
 \section{Measured Run}
-All figures in this appendix were measured on \textbf{5 December 2026} on commit \texttt{3229391} of the repository
-(Linux, Python 3.12.3, Node 22; Stockfish was not installed on that machine, so the 4 tests that need the engine were skipped).
+All of the figures in this appendix were measured on \textbf{5 December 2026} on commit \texttt{3229391} of the
+repository (Linux, Python 3.12.3 and Node 22). Stockfish was not installed on that machine, and due to this the 4
+tests that need the engine were skipped.
 \begin{itemize}
 \item \texttt{ruff check .}: all checks passed.
 \item \texttt{pytest --cov=chesstor --cov-fail-under=85}: \textbf{192 passed, 4 skipped, 1 xfailed} in 59\,s; total line coverage \textbf{92.20\%} (gate 85\%).
@@ -9,10 +10,11 @@ The xfail is \texttt{test\_underpromotion\_to\_knight\_is\_recognised}, a strict
 \item \texttt{npm run typecheck} and \texttt{npm run build} in \texttt{app/}: no errors. \texttt{npm test}: \textbf{101 passed}, 2 skipped (the end-to-end tests, which need a running server; in CI the \texttt{e2e} job starts the real API with Stockfish).
 \item On a Windows machine with Stockfish on the path, the two Python files that contain the engine tests (\texttt{test\_api.py}, \texttt{test\_evaluate\_and\_cli.py}) gave 23 passed, 0 skipped (29 November 2026).
 \end{itemize}
-A full run with Stockfish on the final commit is still to be repeated; the number above is the one measured.
+A full run with Stockfish on the final commit still has to be repeated, so the number above is the one that was
+actually measured.
 
 \section{Python Tests by File}
-\begin{longtable}{p{0.3\textwidth}p{0.08\textwidth}p{0.52\textwidth}}
+\begin{longtable}{P{0.3\textwidth}P{0.08\textwidth}P{0.52\textwidth}}
 \toprule File & Tests & What it checks\\ \midrule
 \endhead
 \texttt{test\_tracker.py} & 16 & Use cases UC-03 to UC-14 on simulated streams, missed-ply recovery, noisy game\\
@@ -36,7 +38,7 @@ A full run with Stockfish on the final commit is still to be repeated; the numbe
 \end{longtable}
 
 \section{Frontend Tests by File}
-\begin{longtable}{p{0.4\textwidth}p{0.08\textwidth}p{0.42\textwidth}}
+\begin{longtable}{P{0.4\textwidth}P{0.08\textwidth}P{0.42\textwidth}}
 \toprule File & Tests & What it checks\\ \midrule
 \endhead
 \texttt{overlay/model.test.ts} & 33 & Overlay state logic and gating\\
@@ -55,7 +57,7 @@ A full run with Stockfish on the final commit is still to be repeated; the numbe
 \end{longtable}
 
 \section{Coverage by Module}
-\begin{longtable}{p{0.4\textwidth}p{0.12\textwidth}p{0.12\textwidth}p{0.12\textwidth}}
+\begin{longtable}{P{0.4\textwidth}P{0.12\textwidth}P{0.12\textwidth}P{0.12\textwidth}}
 \caption{Line coverage, 5 December 2026, without Stockfish. \texttt{engine.py} and \texttt{engine\_service.py} are low only because the engine is absent on that machine.}\\
 \toprule Module & Statements & Missed & Cover\\ \midrule
 \endfirsthead

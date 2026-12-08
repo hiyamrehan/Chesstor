@@ -1,0 +1,38 @@
+\babel@toc {english}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Comparison of related work. ``Not stated'' means the abstract or publisher page does not settle the cell; it is not a ``no''. Sources checked 5 December 2026.}}{7}{table.2.1}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Summary of panel actions (details and evidence: Form~10, Appendix~\ref {app:form10}).}}{11}{table.3.1}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Delivered in Iteration 2, by member (from the repository history, 16 October -- 3 December 2026).}}{12}{table.3.2}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Weekly plan versus actual (weeks start on Monday). Evidence is the repository history unless stated.}}{13}{table.3.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.2}{\ignorespaces UC-04: Player moves a piece}}{18}{table.4.2}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces UC-09: Hand occlusion}}{18}{table.4.3}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces UC-13: Illegal physical move}}{19}{table.4.4}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces UC-14: Manual correction}}{20}{table.4.5}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces Design changes since the mid evaluation.}}{37}{table.6.1}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Software and hardware needed to build and run Chesstor.}}{42}{table.6.2}%
+\contentsline {table}{\numberline {6.3}{\ignorespaces Configuration files and environment variables.}}{43}{table.6.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.2}{\ignorespaces Ablation on simulated streams. Move acc. = fraction of ground-truth moves confirmed correctly in their window; False conf./100 = spurious or wrong confirmations per 100 moves; Desync = fraction of games ending with a wrong board (after oracle manual corrections, which are also counted separately in the JSON).}}{47}{table.7.2}%
+\contentsline {table}{\numberline {7.3}{\ignorespaces Two real-phone runs on one board (from \texttt {docs/P0-T8\_findings.md}; traces kept locally, not in the repository).}}{49}{table.7.3}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {8.1}{\ignorespaces Release tags and the milestone each one marks.}}{56}{table.8.1}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {10.1}{\ignorespaces Controls on the live screen.}}{75}{table.10.1}%
+\contentsline {table}{\numberline {10.2}{\ignorespaces Status messages and what the player should do.}}{75}{table.10.2}%
+\contentsline {table}{\numberline {10.3}{\ignorespaces Common problems.}}{79}{table.10.3}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {D.3}{\ignorespaces Line coverage, 5 December 2026, without Stockfish. \texttt {engine.py} and \texttt {engine\_service.py} are low only because the engine is absent on that machine.}}{92}{table.D.3}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {G.1}{\ignorespaces Meetings, evaluations and supervisor decisions.}}{105}{table.G.1}%

@@ -1,46 +1,52 @@
 \chapter{Research and Existing Solutions}
 \section{Research Method / Approach}
-We reviewed (i) peer-reviewed work on physical chess state reconstruction, (ii) open-source live-board projects, and
-(iii) consumer products. For each we recorded the input (single image vs.\ stream), whether temporal or rule
-information is used, the reported accuracy/latency, and its evaluation conditions. The review is ongoing; the novelty
-statement in this chapter will be re-validated before FYP-2.
+We reviewed three kinds of sources: (i) peer-reviewed work on physical chess state reconstruction, (ii) open-source
+live-board projects, and (iii) consumer products. For each one we recorded the input it works on (a single image or a
+stream), whether it makes use of temporal or rule information, the accuracy and latency it reports, and the conditions
+it was evaluated under. The review is still ongoing, and due to this the novelty statement in this chapter will be
+validated again before FYP-2.
 
-\textbf{Search and verification log.} Candidate works came from the team's reading notes and were located again by web
-search (arXiv, publisher and project pages) using the title or the keywords ``chess'', ``board recognition'', ``piece
-recognition'', ``move recognition'' and ``augmented reality''. \emph{Inclusion criteria:} a system or dataset that recovers
-a physical chess position or move from camera images, with a primary source we could open. \emph{Verification:} every
-figure quoted below was checked against the paper's abstract or publisher page on 5 December 2026; full texts were not
-read, so cells in Table~\ref{tab:compare} that the abstract does not settle say ``not stated'' rather than ``no''. Two items
-from our early notes (a work by ``Wolarz'' and a project called ``Nayan'') could not be found in any primary source, so
-they were \emph{removed} instead of being cited from memory.
+\textbf{Search and verification log.} The candidate works came from the team's own reading notes, and each one was
+located again through a web search (arXiv, publisher and project pages) using either the title or the keywords
+``chess'', ``board recognition'', ``piece recognition'', ``move recognition'' and ``augmented reality''.
+\emph{Inclusion criteria:} a system or dataset that recovers a physical chess position or move from camera images, with
+a primary source that we were able to open. \emph{Verification:} every figure quoted below was checked against the
+paper's abstract or publisher page on 5 December 2026. However, the full texts were not read, so any cell in
+Table~\ref{tab:compare} that the abstract does not settle says ``not stated'' rather than ``no''. Two items from our
+early notes (a work by ``Wolarz'' and a project called ``Nayan'') could not be found in any primary source, and for
+that reason they were \emph{removed} instead of being cited from memory.
 
 \section{Existing Solutions / Products}
 \begin{description}
-\item[Wölflein and Arandjelović] Chess recognition in three steps: board localisation (RANSAC-based), occupancy
-classification and piece classification with CNNs, trained on a new dataset of rendered chess positions; code, dataset and
-models are released \citep{wolflein2021}. The authors also point out that approaches which infer each move from the
-previous predicted state cannot recover once one move was predicted wrongly --- the state-integrity problem that this
-project targets. We quote no accuracy figures from this paper.
-\item[Czyżewski et al.] Classical image processing plus machine learning in three iterated sub-steps (straight lines,
-lattice points, board positioning) followed by piece recognition. The abstract reports over 99.5\% accuracy for lattice
-points, 95\% for positioning the board in an image and almost 95\% for piece recognition, and describes the method as
-resistant to lighting conditions and capture angle \citep{czyzewski2020}. It works on single images.
-\item[ARChessAnalyzer] A pipeline from live image capture of a physical game, through board segmentation (traditional
-vision) and piece recognition (a fine-tuned AlexNet CNN), to engine analysis and an augmented-reality overlay in a
-handheld app. The abstract reports 93.45\% accuracy for the whole position-prediction pipeline and 3--4.5\,s from live
-capture to the AR overlay, and shows it is faster than manual entry into an engine \citep{archess}.
-\item[Masouris and van Gemert] End-to-end chess recognition from a single image, with a new real-world dataset of 10{,}800
-images (ChessReD). The authors note that sequential pipelines assume the previously inferred state is correct, so one
-wrong move prediction makes all later states wrong; on their benchmark the reported board-recognition accuracy is 15.26\%,
-which shows how hard real-world recognition still is \citep{masouris2023}.
-\item[Petkov] An undergraduate project that tracks and annotates a game and builds its core on a logical, model-based
-mechanism that uses the rules of chess to disambiguate moves, assuming that every observed move is legal
-\citep{petkov2013}. Rule-based move reasoning is therefore \emph{not} new; this project does not claim it.
-\item[Consumer tools] Manual calculators (e.g.\ Chess Sigma Next Move) require the user to enter the position; post-game recorders (e.g.\ Chessgaze) digitise after play; smart boards provide live capture but cost $\$500+$.
+\item[Wölflein and Arandjelović] Chess recognition in three steps, which are board localisation (RANSAC-based),
+occupancy classification, and piece classification with CNNs, all trained on a new dataset of rendered chess
+positions, with the code, dataset and models released \citep{wolflein2021}. The authors also point out that approaches
+which infer each move from the previous predicted state cannot recover once a single move has been predicted wrongly,
+which is exactly the state-integrity problem that this project targets. We quote no accuracy figures from this paper.
+\item[Czyżewski et al.] Classical image processing combined with machine learning in three iterated sub-steps
+(straight lines, lattice points, board positioning), followed by piece recognition. The abstract reports over 99.5\%
+accuracy for lattice points, 95\% for positioning the board in an image and almost 95\% for piece recognition, and it
+describes the method as resistant to lighting conditions and capture angle \citep{czyzewski2020}. However, it works
+solely on single images.
+\item[ARChessAnalyzer] A pipeline that goes from live image capture of a physical game, through board segmentation
+(traditional vision) and piece recognition (a fine-tuned AlexNet CNN), all the way to engine analysis and an
+augmented-reality overlay in a handheld app. The abstract reports 93.45\% accuracy for the whole position-prediction
+pipeline and 3--4.5\,s from live capture to the AR overlay, and it shows that this is faster than entering the moves
+into an engine by hand \citep{archess}.
+\item[Masouris and van Gemert] End-to-end chess recognition from a single image, together with a new real-world dataset
+of 10{,}800 images (ChessReD). The authors note that sequential pipelines assume the previously inferred state is
+correct, so a single wrong move prediction makes every later state wrong as well. On their benchmark the reported
+board-recognition accuracy is 15.26\%, which shows how hard real-world recognition still is \citep{masouris2023}.
+\item[Petkov] An undergraduate project that tracks and annotates a game, and which builds its core on a logical,
+model-based mechanism that uses the rules of chess to disambiguate moves, assuming that every observed move is legal
+\citep{petkov2013}. Rule-based move reasoning is therefore \emph{not} new, and this project does not claim it.
+\item[Consumer tools] Manual calculators (e.g.\ Chess Sigma Next Move) require the user to enter the position
+themselves, post-game recorders (e.g.\ Chessgaze) only digitise the game after play, and smart boards do provide live
+capture but cost $\$500+$.
 \end{description}
 
 \section{Comparison of Existing Solutions}
-\begin{longtable}{p{0.2\textwidth}p{0.13\textwidth}p{0.13\textwidth}p{0.14\textwidth}p{0.13\textwidth}p{0.15\textwidth}}
+\begin{longtable}{P{0.2\textwidth}P{0.13\textwidth}P{0.13\textwidth}P{0.14\textwidth}P{0.13\textwidth}P{0.15\textwidth}}
 \caption{Comparison of related work. ``Not stated'' means the abstract or publisher page does not settle the cell; it is not a ``no''. Sources checked 5 December 2026.}\label{tab:compare}\\
 \toprule
 Solution & Live stream & Temporal reasoning & Legal-move constraints & Occlusion study & Needs special hardware\\
@@ -62,41 +68,49 @@ Chesstor (this work) & Yes & Yes & Yes & Simulated only so far; real boards in F
 \end{longtable}
 
 \section{Limitations and Gaps}
-Prior systems are mostly evaluated as \emph{recognition} pipelines on per-image accuracy. What is under-studied, in
-the sources we reviewed, is the \emph{state-integrity} problem in a live game: how often does a wrong or transient
-observation corrupt the tracked game, how well can temporal and rule information prevent that, how quickly does
-the system recover, and what does confirmation cost in latency. Rule-based move reasoning has precedent \citep{petkov2013}, so the gap is not ``use the rules of chess'' but the
+Prior systems are mostly evaluated as \emph{recognition} pipelines, measured on per-image accuracy. What is
+under-studied in the sources we reviewed is the \emph{state-integrity} problem in a live game, meaning how often a
+wrong or transient observation corrupts the tracked game, how well temporal and rule information can prevent that,
+how quickly the system recovers, and how much confirmation costs in latency. Rule-based move reasoning already has
+precedent \citep{petkov2013}, so the gap is not simply ``use the rules of chess''. Instead, it is the
 \emph{combination} of temporal confirmation, a decision margin, occlusion treated as missing evidence, and a measured
-failure analysis. Existing live demos also tend to assume controlled
-conditions, whereas the committee asks for robustness across angles, lighting, boards and piece materials.
+failure analysis. Existing live demos also tend to assume controlled conditions, whereas the committee asks for
+robustness across angles, lighting, boards and piece materials.
 
 \section{Proposed Solution}
-We propose a streaming pipeline in which the trusted state changes only through a confirmation policy. Evidence is
-accumulated in a temporal buffer; candidate transitions are \emph{legal move sequences} from the previous trusted
-state; each is scored by agreement with the observed squares; occluded squares contribute no evidence; and a change is
-committed only when the best hypothesis beats all others by a margin, otherwise the system waits or asks the user.
-What we plan to do: build and evaluate this method against baselines on real boards. What we do \emph{not} claim:
-novel board detection, novel piece classification, or a novel chess engine.
+We propose a streaming pipeline in which the trusted state can change solely through a confirmation policy. Evidence
+is accumulated in a temporal buffer, and the candidate transitions are the \emph{legal move sequences} from the
+previous trusted state, each of which is scored by how well it agrees with the observed squares. Occluded squares
+contribute no evidence at all, and a change is committed only when the best hypothesis beats every other one by a
+margin; otherwise the system waits or asks the user. What we plan to do is build this method and evaluate it against
+baselines on real boards. What we do \emph{not} claim is novel board detection, novel piece classification, or a
+novel chess engine.
 
 \section{Complex Computing Problem}
-The problem has conflicting requirements (accuracy vs.\ latency vs.\ mobile compute; confidence threshold vs.\
-responsiveness), no standard procedure for deciding whether a noisy change is a real move, interdependent stages
-(localisation $\to$ recognition $\to$ inference $\to$ future state), ill-defined requirements (optimal window and
-thresholds are empirical), and significant consequences (a wrong state invalidates all later analysis). The stress
-experiments in Chapter~7 already show a genuine trade-off between recovering from persistent errors and
-admitting false confirmations.
+The problem has conflicting requirements (accuracy vs.\ latency vs.\ mobile compute, and confidence threshold vs.\
+responsiveness), and there is no standard procedure for deciding whether a noisy change is a real move. Its stages
+are interdependent (localisation $\to$ recognition $\to$ inference $\to$ future state), its requirements are
+ill-defined (the optimal window and thresholds can only be found empirically), and its consequences are significant,
+since a wrong state invalidates all of the analysis that comes after it. The stress experiments in Chapter~7 already
+show a genuine trade-off between recovering from persistent errors and admitting false confirmations.
 
 \section{Technical Challenges}
-Hand and arm occlusion; motion blur and camera shake; glare and shadows; variation across boards and piece
-materials (wood, glass, plastic); oblique camera angles; distinguishing similar pieces; special moves that change
-more than two squares; correlated (persistent) recognition errors; real-time latency on a phone; and
-reproducible evaluation without leaking board or session identity between training and test.
+The main challenges are hand and arm occlusion, motion blur and camera shake, glare and shadows, variation across
+boards and piece materials (wood, glass, plastic), oblique camera angles, telling similar pieces apart, special moves
+that change more than two squares, correlated (persistent) recognition errors, real-time latency on a phone, and
+reproducible evaluation that does not leak board or session identity between training and test.
 
 \section{Research Findings and Design Decisions}
 \begin{itemize}
-\item \textbf{Occupancy first:} the proposal POC asks whether occupancy/colour alone can identify the move. We built the core on occupancy+colour observations, with the rules supplying piece identity; full piece classification is added later and is needed for under-promotion.
-\item \textbf{Legal hypotheses over diffing:} comparing against all legal sequences handles castling and en passant without special cases, where a naive source/destination diff cannot (Section~\ref{sec:results}).
-\item \textbf{Occlusion as missing evidence:} occluded squares become ``unknown'', not ``empty'' (committee requirement).
-\item \textbf{Temporal evidence by mean log-likelihood} over a window, which keeps decision margins on a single-frame scale and is robust to isolated glitches.
-\item \textbf{Python core, then port:} the algorithm is developed and tested in Python first; the deployment path (on-device vs.\ local server) is decided only after profiling (Chapter~\ref{ch:fyp2plan}).
+\item \textbf{Occupancy first:} the proposal POC asks whether occupancy and colour alone can identify the move, so we
+built the core on occupancy+colour observations, with the rules supplying the piece identity. Full piece
+classification will be added later, and it is needed for under-promotion.
+\item \textbf{Legal hypotheses over diffing:} comparing against all legal sequences handles castling and en passant
+without any special cases, which a naive source/destination diff cannot do (Section~\ref{sec:results}).
+\item \textbf{Occlusion as missing evidence:} occluded squares become ``unknown'' rather than ``empty'', as the
+committee required.
+\item \textbf{Temporal evidence by mean log-likelihood} over a window, which keeps the decision margins on a
+single-frame scale and makes them robust to isolated glitches.
+\item \textbf{Python core, then port:} the algorithm is developed and tested in Python first, and the deployment path
+(on-device vs.\ local server) will only be decided after profiling (Chapter~\ref{ch:fyp2plan}).
 \end{itemize}

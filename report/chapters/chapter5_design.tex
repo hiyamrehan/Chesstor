@@ -1,14 +1,14 @@
 \chapter{System Design}
 \section{System Architecture}\label{sec:arch}
-The system is layered (L0--L11 in the implementation specification). The core path is:
+The system is built in layers, numbered L0--L11 in the implementation specification. The core path goes like this:
 frame $\to$ quality gate $\to$ board localisation/tracking $\to$ rectification $\to$ 64-square extraction $\to$
 per-square observation $\to$ temporal buffer $\to$ legal-hypothesis scoring $\to$ confirmation policy $\to$ trusted
-state $\to$ FEN/history $\to$ Stockfish $\to$ overlay and logs. The proposal's four-tier architecture
-(presentation, edge, cloud application, data/analytics) is retained, with the privacy rule that only FEN and moves,
-never video, cross the device boundary.
-Figure~\ref{fig:arch} shows the architecture as built in FYP-1. In guest mode the phone app sends camera frames over the
-local Wi-Fi to the Chesstor service on the player's own laptop, which processes them in memory and returns the trusted state;
-the cloud tier is optional and is not built.
+state $\to$ FEN/history $\to$ Stockfish $\to$ overlay and logs. We kept the 4-tier architecture from the proposal:
+presentation, edge, cloud application, and data/analytics. We also kept its privacy rule, that is, only FEN and moves
+cross the device boundary, and video never does.
+Figure~\ref{fig:arch} shows the architecture as it was built in FYP-1. In guest mode, the phone app sends camera frames
+over the local Wi-Fi to the Chesstor service running on the player's own laptop. The service processes the frames in
+memory and sends back the trusted state. The cloud tier is optional, and it has not been built yet.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/architecture.pdf}
@@ -18,7 +18,7 @@ Source: \texttt{report/figures/src/architecture.dot}.}\label{fig:arch}
 \end{figure}
 
 \section{Architectural Components}
-\begin{longtable}{p{0.22\textwidth}p{0.45\textwidth}p{0.2\textwidth}}
+\begin{longtable}{P{0.22\textwidth}P{0.45\textwidth}P{0.2\textwidth}}
 \toprule Component & Responsibility & Status\\ \midrule
 Camera handler (app) & Browser/WebView camera, frame upload & Done; run on a real phone\\
 API service & Sessions, frames, calibration, manual correction, PGN review & Done (FastAPI)\\
@@ -34,13 +34,15 @@ Evaluation harness & Simulator, baselines, metrics, replay, trace & Done\\
 \end{longtable}
 
 \section{Interfaces and Dependencies}
-The observer exposes \texttt{ObservationFrame(timestamp, probs[64$\times$3], visible[64], quality)}; the tracker
-consumes frames and returns \texttt{Commit} objects. This boundary lets the recogniser be replaced (classical $\to$
-CNN $\to$ detector) without touching the core. External dependencies are listed in Section~\ref{sec:deps}.
+The observer exposes \texttt{ObservationFrame(timestamp, probs[64$\times$3], visible[64], quality)}, and the tracker
+takes these frames in and returns \texttt{Commit} objects. Because of this boundary, the recogniser can be swapped out
+(classical $\to$ CNN $\to$ detector) without changing the core at all. The external dependencies are listed in
+Section~\ref{sec:deps}.
 
 \subsection*{API between the app and the core}
-The React app talks to the core through a small HTTP API (FastAPI). Raw frames are processed in memory and never stored.
-\begin{longtable}{p{0.38\textwidth}p{0.5\textwidth}}
+The React app talks to the core through a small HTTP API built with FastAPI. Raw frames are processed in memory and
+are never stored.
+\begin{longtable}{P{0.38\textwidth}P{0.5\textwidth}}
 \toprule Endpoint & Purpose\\ \midrule
 POST /api/sessions & start a live or simulated session (colour chosen by the player)\\
 POST /api/sessions/\{id\}/calibrate & four tapped corners + frame; board orientation found by trying four rotations and checking the starting position\\
@@ -51,35 +53,42 @@ POST /api/analyze/pgn & per-move engine review, accuracy, evaluation series\\
 POST /api/analyze/video & not implemented (returns 501)\\
 \bottomrule
 \end{longtable}
-The occlusion mask is tone-agnostic (border-ring colour deviation, no skin-colour model) so it does not fail on wooden boards or
-bias across skin tones; its accuracy on real hands is untested.
+The occlusion mask is tone-agnostic, that is, it looks at colour deviation in a ring around each square's border and
+uses no skin-colour model. Because of this, it does not fail on wooden boards and it is not biased across skin tones.
+Its accuracy on real hands has not been tested yet.
 
 \section{Architecture Decisions and Rationale}
 \begin{itemize}
-\item \textbf{Observation = occupancy + colour now:} the rules identify the piece, so a cheap, robust observation can be tested first; full 13-class recognition follows.
-\item \textbf{Deterministic scoring, not a learned tracker:} explainable, testable, and enough for the first implementation; weights are tunable and frozen before evaluation.
-\item \textbf{Trusted state mutates in one place:} everything else can wait, doubt or escalate.
-\item \textbf{Guest mode by default:} live tracking and local history need no account.
+\item \textbf{Observation = occupancy + colour for now:} the rules of chess already identify which piece moved, so a
+cheap and robust observation can be tested first. Full 13-class recognition comes after.
+\item \textbf{Deterministic scoring, not a learned tracker:} it is explainable, it is testable, and it is enough for
+the first implementation. The weights can be tuned, and they are frozen before evaluation.
+\item \textbf{The trusted state changes in one place only:} every other part can wait, doubt, or escalate, but it
+cannot change the trusted state.
+\item \textbf{Guest mode by default:} live tracking and local history do not need an account.
 \end{itemize}
 
 \section{Design Evolution}
-Since the proposal: (1) the tracker's unexplained-evidence gate became a graded margin penalty after stress tests
-showed the hard gate rejected correct moves under persistent errors (Ch.~7); (2) a missed-ply (two-ply) hypothesis
-was added for recovery; (3) the baselines B1--B3 were made explicit ablation switches in the same code path.
+The design has changed in 3 ways since the proposal. First, the tracker's unexplained-evidence gate became a graded
+margin penalty. The stress tests showed that the hard gate rejected correct moves when errors persisted (Ch.~7).
+Second, a missed-ply (two-ply) hypothesis was added for recovery. Third, the baselines B1--B3 were made into explicit
+ablation switches in the same code path.
 
 \section{Domain Model}
-Entities: \emph{Session}, \emph{TrustedState} (board, side to move, castling/en-passant rights), \emph{ObservationFrame},
-\emph{Hypothesis} (0--2 plies, predicted square labels), \emph{Commit} (moves, SAN, score, margin), \emph{Event} (state
-transitions), \emph{EngineResult}. Figure~\ref{fig:classes} in Appendix~\ref{app:diagrams} is the class
-diagram of the implementation: \texttt{LiveSession} owns one \texttt{Tracker} and, after calibration, the square observer
-and the re-tracker; only the tracker changes the trusted board.
+The entities are: \emph{Session}, \emph{TrustedState} (board, side to move, castling/en-passant rights),
+\emph{ObservationFrame}, \emph{Hypothesis} (0--2 plies, predicted square labels), \emph{Commit} (moves, SAN, score,
+margin), \emph{Event} (state transitions), and \emph{EngineResult}. Figure~\ref{fig:classes} in
+Appendix~\ref{app:diagrams} is the class diagram of the implementation. \texttt{LiveSession} owns one
+\texttt{Tracker}, and after calibration it also owns the square observer and the re-tracker. Only the tracker changes
+the trusted board.
 
 \section{Data Design}\label{sec:data}
-\textbf{Why accounts?} Live tracking and analysis of a single game need no account. An account is justified only
-to (a) keep game history and analytics across devices and (b) back up PGNs. We therefore provide \textbf{guest mode}
-(on-device storage only) and \textbf{optional sign-in}.
+\textbf{Why accounts?} Tracking and analysing a single game does not actually need an account at all --- an account
+only becomes worth having when a player wants to (a) keep their game history and analytics across devices, or
+(b) back up their PGNs somewhere other than the phone. That is why the app offers \textbf{guest mode}, where
+everything stays in on-device storage, alongside an \textbf{optional sign-in} for players who want the extra features.
 \textbf{Schema (as implemented in \texttt{store.py}; Figure~\ref{fig:erd}):}
-\begin{longtable}{p{0.18\textwidth}p{0.7\textwidth}}
+\begin{longtable}{P{0.18\textwidth}P{0.7\textwidth}}
 \toprule Table & Key fields\\ \midrule
 user & user\_id PK, email, display\_name, created\_at (cloud only; absent in guest mode)\\
 game & game\_id PK, user\_id FK null (cloud only), source (live/pgn/video), started\_at, result, color, pgn\_text\\
@@ -89,12 +98,13 @@ session\_log & session\_id PK, game\_id FK null, device, model\_version, config\
 meta & key PK, value (schema version, consent flag and its time)\\
 \bottomrule
 \end{longtable}
-\textbf{DBMS decision.} The guest store uses SQLite through the Python standard library: one local file per device, no
-server, no extra dependency and no licence issue (SQLite is in the public domain). It matches the privacy rule that only
-derived state (moves, FEN, engine numbers) is kept, and only after the person has agreed; nothing is written before
-consent, and one game or the whole history can be deleted at any time. A cloud database would be needed only for
-cross-device history, and would add the \texttt{user} table. The decision is recorded as number~18 in
-\texttt{docs/DECISIONS.md}.
+\textbf{DBMS decision.} The guest store uses SQLite through the Python standard library, which keeps things simple ---
+one local file per device, no server to run, no extra dependency and no licence issue, since SQLite is in the public
+domain. It also fits the privacy rule more closely than a hosted database would: only derived state (moves, FEN and
+engine numbers) is kept, and only once the person has agreed, so nothing at all is written before consent, and a
+single game or the whole history can be deleted at any time. A cloud database would really only be needed for history
+across devices, and it would add the \texttt{user} table on top of the same schema. The decision is recorded as
+number~18 in \texttt{docs/DECISIONS.md}.
 
 \begin{figure}[htbp]
 \centering
@@ -129,12 +139,13 @@ null game reference.}
 
 \section{Process / Behavior Design}
 The session state machine (IDLE, CALIBRATING, INITIALIZING, TRACKING, TRANSITION, CONFIRMING, UNCERTAIN,
-LOST\_BOARD, MANUAL\_CORRECTION, ENDED) is implemented with an explicit allowed-transition table; illegal
-transitions raise errors and are unit-tested. The confirmation policy: a change enters TRANSITION; when the
-window is stable the decision is \emph{commit} (best hypothesis wins by margin), \emph{no move} (transient), or
-\emph{unsure} (UNCERTAIN, re-evaluated each frame, escalating to MANUAL\_CORRECTION after a timeout).
-Figure~\ref{fig:states} draws every transition in the allowed-transition table, and Figure~\ref{fig:seq04} shows how one
-move (UC-04) travels from the camera to the overlay.
+LOST\_BOARD, MANUAL\_CORRECTION, ENDED) is implemented with an explicit allowed-transition table. An illegal
+transition raises an error, and this is unit-tested. The confirmation policy works like this: a change first enters
+TRANSITION, and once the window is stable there are 3 possible decisions. The decision is \emph{commit} if the best
+hypothesis wins by a margin, \emph{no move} if the change was a transient, or \emph{unsure} if neither is clear. An
+unsure change goes to UNCERTAIN, is re-evaluated on every frame, and escalates to MANUAL\_CORRECTION after a timeout.
+Figure~\ref{fig:states} draws every transition in the allowed-transition table, and Figure~\ref{fig:seq04} shows how
+one move (UC-04) travels from the camera to the overlay.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/state_machine.pdf}

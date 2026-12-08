@@ -1,10 +1,11 @@
 \chapter{User Manual}\label{ch:manual}
-This chapter explains how a player uses Chesstor as built at the end of FYP-1. Installation and server start-up are in
-Section~\ref{sec:setup}. Screens are described in the order the player meets them.
+This chapter explains how a player uses Chesstor, as it was built at the end of FYP-1. Installing the system and
+starting the server are covered in Section~\ref{sec:setup}. The screens are described in the same order that the
+player sees them.
 
-\textbf{Important limitation.} In the FYP-1 real-board runs the app locked the board, but did not confirm a move
-(Section~\ref{sec:realfail}, BUG-024). A full session, with moves confirmed and coaching after each move, currently
-works with the simulated demo feed. The steps below are the same for both.
+\textbf{Important limitation.} In the FYP-1 real-board runs, the app locked the board but did not confirm any move
+(Section~\ref{sec:realfail}, BUG-024). For now, a full session, that is, one with moves confirmed and coaching after
+every move, only works with the simulated demo feed. The steps below are the same for both.
 
 % Two phone screenshots side by side, labelled (a) and (b).
 \newcommand{\phonepair}[2]{%
@@ -24,8 +25,8 @@ reliably.
 \end{itemize}
 
 \section{Signing In and the Home Screen}
-After the splash screen the sign-in screen appears. Tap \textbf{Continue as guest}. Accounts are not implemented in
-FYP-1, so the e-mail and Google sign-in buttons do not create an account; all features work in guest mode.
+After the splash screen, the sign-in screen appears. Tap \textbf{Continue as guest}. Accounts are not implemented in
+FYP-1, so the e-mail and Google sign-in buttons do not create an account. Every feature works in guest mode.
 \begin{figure}[htbp]
 \centering
 \phonepair{figures/manual/splash}{figures/manual/login}
@@ -33,9 +34,10 @@ FYP-1, so the e-mail and Google sign-in buttons do not create an account; all fe
 without an account.}\label{fig:manual-start}
 \end{figure}
 
-The Home screen shows four tools: \textbf{Live Tracking}, \textbf{Upload PGN}, \textbf{Upload Video} and
-\textbf{Analytics}. Upload Video shows ``Video analysis is not available yet'' (moved to FYP-2), and the Analytics
-screen and the figures on the Home screen are sample data, labelled as such on the Analytics screen.
+The Home screen shows 4 tools: \textbf{Live Tracking}, \textbf{Upload PGN}, \textbf{Upload Video} and
+\textbf{Analytics}. Upload Video shows ``Video analysis is not available yet'', since that feature was moved to FYP-2.
+The Analytics screen and the figures on the Home screen are sample data, and the Analytics screen labels them as
+such.
 \begin{figure}[htbp]
 \centering
 \phonepair{figures/manual/home}{figures/manual/profile}
@@ -77,10 +79,11 @@ that looked wrong.}\label{fig:manual-lock}
 \end{figure}
 
 \subsection*{Playing}
-When the board is locked, the status badge reads \textbf{Board locked $\cdot$ Tracking}. Play normally and take your hand
-away after each move. The coaching panel at the bottom shows the last move (\textbf{You played} or \textbf{Opponent
-played}), the engine's \textbf{Best move} and up to two \textbf{Also strong} moves with their evaluations, and the
-evaluation chip in the corner. Arrows on the camera picture show the suggested moves on the real board.
+When the board is locked, the status badge reads \textbf{Board locked $\cdot$ Tracking}. Play normally, and take
+your hand away after each move. The coaching panel at the bottom shows 3 things: the last move (\textbf{You played} or
+\textbf{Opponent played}), the engine's \textbf{Best move}, and up to 2 \textbf{Also strong} moves with their
+evaluations. The evaluation chip sits in the corner. Arrows drawn on the camera picture show the suggested moves on
+the real board.
 \begin{figure}[htbp]
 \centering
 \phonepair{figures/manual/live_tracking}{figures/manual/move_detected}
@@ -89,7 +92,7 @@ change has been seen and is being confirmed; the panel shows Stockfish's best mo
 Nf3).}\label{fig:manual-live}
 \end{figure}
 
-\begin{longtable}{p{0.3\textwidth}p{0.62\textwidth}}
+\begin{longtable}{P{0.3\textwidth}P{0.62\textwidth}}
 \caption{Controls on the live screen.}\label{tab:manual-controls}\\
 \toprule \textbf{Control} & \textbf{What it does}\\ \midrule
 \endfirsthead
@@ -107,9 +110,10 @@ Back arrow / End Session & Ends the session. If moves were recorded, the game is
 \end{longtable}
 
 \subsection*{Status messages}
-Chesstor only records a move it can confirm. When it is unsure, it says so instead of guessing; this is the project's
-main design goal (Chapter~1). Table~\ref{tab:manual-status} lists what the player sees and what to do.
-\begin{longtable}{p{0.27\textwidth}p{0.34\textwidth}p{0.31\textwidth}}
+Chesstor only records a move that it can confirm. When it is unsure, it says so instead of guessing, and this is
+the main design goal of the project (Chapter~1). Table~\ref{tab:manual-status} lists what the player sees and what to
+do about it.
+\begin{longtable}{P{0.27\textwidth}P{0.34\textwidth}P{0.31\textwidth}}
 \caption{Status messages and what the player should do.}\label{tab:manual-status}\\
 \toprule \textbf{Message} & \textbf{Meaning} & \textbf{What to do}\\ \midrule
 \endfirsthead
@@ -141,7 +145,7 @@ by Stockfish on the laptop.
 \textbf{Mistakes} and \textbf{Blunders}. For each one it shows the better move and the engine's line. Use \textbf{Review
 side} to switch between White and Black.
 \end{enumerate}
-Only the moves are sent to the laptop for analysis; nothing is shared elsewhere.
+Only the moves are sent to the laptop for analysis, and nothing is shared anywhere else.
 \begin{figure}[htbp]
 \centering
 \phonepair{figures/manual/upload_pgn}{figures/manual/analyzing}
@@ -157,12 +161,13 @@ there is one.}\label{fig:manual-result}
 \end{figure}
 
 \section{Privacy}
-Camera frames are processed in memory on the laptop and are never stored or uploaded elsewhere. The optional
-diagnostic trace (\texttt{CHESSTOR\_TRACE\_DIR}) records derived numbers and timings only, never images. Saving games to
-the local game store requires the player's consent, and saved games can be deleted (Section~\ref{sec:data}).
+Camera frames are processed in memory on the laptop, and they are never stored or uploaded anywhere else. The
+optional diagnostic trace (\texttt{CHESSTOR\_TRACE\_DIR}) only records derived numbers and timings, never images.
+Saving games to the local game store needs the player's consent, and saved games can be deleted
+(Section~\ref{sec:data}).
 
 \section{Troubleshooting}
-\begin{longtable}{p{0.32\textwidth}p{0.6\textwidth}}
+\begin{longtable}{P{0.32\textwidth}P{0.6\textwidth}}
 \caption{Common problems.}\label{tab:manual-trouble}\\
 \toprule \textbf{Problem} & \textbf{What to check}\\ \midrule
 \endfirsthead

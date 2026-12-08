@@ -1,9 +1,11 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
-Physical chess gives no live record or engine feedback without manual entry or costly sensor boards. Chesstor watches
-a physical game through a phone camera and keeps a trustworthy digital game state. Its contribution is state integrity
-under visual uncertainty: a change is committed only if it is stable over several frames and explained by a legal move
-with a clear margin; otherwise the system waits, reports uncertainty or asks for correction. In FYP-1 we built the
-tracker, a classical vision front-end, an evaluation harness and a phone app with a live overlay, Stockfish analysis and
-PGN review. On simulated streams it beats frame-only, temporal-only and legal-only baselines. The first real-board runs
-confirmed no move; the causes are diagnosed and are the first FYP-2 task.
+Physical chess, also known as over-the-board chess, gives players no live record of the game and no engine feedback
+unless someone enters the moves by hand or buys a costly sensor board. Chesstor solves this with a phone camera: it
+watches a physical game and keeps a trustworthy digital copy of the game state. The main contribution is state
+integrity under visual uncertainty, that is, a change is only committed if it stays stable over several frames and is
+explained by a legal move with a clear margin. If it is not, the system waits, reports that it is uncertain, or asks
+the player for a correction. In FYP-1 we built 4 parts: the tracker, a classical vision front-end, an evaluation
+harness, and a phone app with a live overlay, Stockfish analysis and PGN review. On simulated streams, the tracker
+beats the frame-only, temporal-only and legal-only baselines. The first real-board runs did not confirm any move. The
+causes have been diagnosed, and fixing them is the first task of FYP-2.

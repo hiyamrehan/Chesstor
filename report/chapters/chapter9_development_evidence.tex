@@ -27,47 +27,55 @@
 Per the proposal: Huzaifa (CV pipeline, board reconstruction), Hiyam (state tracking, move inference), Madiha
 (Stockfish, tutoring logic); everyone on integration, testing, evaluation.
 \section{Contribution of Each Team Member}
-\paragraph{Madiha Shazad (23I-0784).} Built the third overlay stage: arrow geometry for straight, knight, castling and
-promotion moves with tests (\texttt{ae8beaf}), the arrow drawing (\texttt{39f7f33}) and the evaluation chip wired into the
-status display (\texttt{2bf13e7}), merged in PR~\#1. In Phase~0 she fixed the evaluation-chip layout (BUG-002), repository
-hygiene and the licence table (\texttt{85a01da}, PR~\#3). She added the dataset validator with tests (\texttt{c0bec9f}, PR~\#4)
-and the dataset card template (\texttt{6eeeb02}, PR~\#5). In Phase~6 she added the deterministic tutor feedback text
-(\texttt{6c30b06}, PR~\#6), the PGN review fixes and timing script (\texttt{3ed130b}, PR~\#7) and the SQLite game store with
-consent (\texttt{ce82759}, PR~\#11). She also prepared the participant consent form and the requirements traceability table.
-Much of this was drafted with the AI assistant and then applied, tested and reviewed by her; see Section~\ref{sec:ai-disclosure}.
-Later she added the requirements traceability table (\texttt{2b57208}, PR~\#16), the AI and tool disclosure section (\texttt{06564da}, PR~\#17), the licence table update (\texttt{3224444}, PR~\#19), the record of the framework and start-date decision from the supervisor (\texttt{b46884d}, PR~\#20), the data collection protocol with the replay-key validator checks (\texttt{6dd214c}, PR~\#21), and the ERD with the schema table matching the store (\texttt{80ec72f}, PR~\#22). She also put the framework, scope and consent questions to the supervisor.
+\paragraph{Madiha Shazad (23I-0784).} Built the third overlay stage --- the arrow geometry for straight, knight,
+castling and promotion moves with its tests (\texttt{ae8beaf}), the arrow drawing itself (\texttt{39f7f33}), and the
+evaluation chip wired into the status display (\texttt{2bf13e7}), all merged in PR~\#1. In Phase~0 she fixed the
+evaluation-chip layout (BUG-002), along with repository hygiene and the licence table (\texttt{85a01da}, PR~\#3). She
+added the dataset validator with its tests (\texttt{c0bec9f}, PR~\#4) and the dataset card template (\texttt{6eeeb02},
+PR~\#5). In Phase~6 she added the deterministic tutor feedback text (\texttt{6c30b06}, PR~\#6), the PGN review fixes and
+the timing script (\texttt{3ed130b}, PR~\#7), and the SQLite game store with consent (\texttt{ce82759}, PR~\#11). She
+also prepared the participant consent form and the requirements traceability table. Much of this was drafted with
+the AI assistant first, and then applied, tested and reviewed by her (Section~\ref{sec:ai-disclosure}). Later on she
+added the requirements traceability table (\texttt{2b57208}, PR~\#16), the AI and tool disclosure section
+(\texttt{06564da}, PR~\#17), the licence table update (\texttt{3224444}, PR~\#19), the record of the supervisor's
+framework and start-date decision (\texttt{b46884d}, PR~\#20), the data collection protocol with the replay-key
+validator checks (\texttt{6dd214c}, PR~\#21), and the ERD with a schema table that matches the store
+(\texttt{80ec72f}, PR~\#22). She was also the one who put the framework, scope and consent questions to the
+supervisor.
 
 \paragraph{Hiyam Rehan (23I-0039).} Set up the repository and wrote the first version of the core module
-(\texttt{45e7a6e}): the session state machine and tracker, legal-move candidate scoring, observations, configuration, the
-simulator and the B1--B4 evaluation harness. The same commit added the first classical vision front-end on synthetic
-renders, the CLI, the CI/CD workflows and the regression gate, with tests. She then built the second overlay stage: the
-overlay model, square highlights and the tracker status badge, with tests (\texttt{d501602}). In Phase~0 she re-ran and
-recorded the measured test counts and refreshed the project documents (\texttt{5106682}, PR~\#8). In Phase~2 she
-investigated BUG-005 and BUG-006 with the mask-ablation scripts (\texttt{c4fc3ca}, PR~\#9) and built the replay harness for
-recorded games (\texttt{c83c04c}, PR~\#13). She also added robustness tests (\texttt{53870a6}). She added board re-tracking
-for a hand-held phone, brought forward from Phase~4 to address BUG-007, and made the app layout responsive to the phone
-screen (\texttt{a4c3ea9}). She ran the first real-phone sessions and diagnosed why no move was confirmed (BUG-024,
-Section~\ref{sec:realfail}), using the opt-in trace diagnostics and trace report she built for this (\texttt{8e80406}) and
-tests for the live-debug script (\texttt{93363c8}, PR~\#29). Much of this was drafted with the AI assistant and then
-applied, tested and checked on a real phone by her; see Section~\ref{sec:ai-disclosure}. For the report she produced the
-design diagrams, the use-case tables and the FYP-2 plan (\texttt{4da65b0}, PR~\#29). As repository owner she reviewed and
-merged the team's pull requests \#1--\#29.
+(\texttt{45e7a6e}). This includes the session state machine and tracker, legal-move candidate scoring, observations,
+configuration, the simulator, and the B1--B4 evaluation harness. The same commit also added the first classical vision
+front-end on synthetic renders, the CLI, the CI/CD workflows and the regression gate, with tests. She then built the
+second overlay stage, that is, the overlay model, the square highlights and the tracker status badge, with tests
+(\texttt{d501602}). In Phase~0 she re-ran and recorded the measured test counts and refreshed the project documents
+(\texttt{5106682}, PR~\#8). In Phase~2 she investigated BUG-005 and BUG-006 with the mask-ablation scripts
+(\texttt{c4fc3ca}, PR~\#9) and built the replay harness for recorded games (\texttt{c83c04c}, PR~\#13). She also added
+robustness tests (\texttt{53870a6}). She added board re-tracking for a hand-held phone, which was brought forward from
+Phase~4 to address BUG-007, and she made the app layout responsive to the phone screen (\texttt{a4c3ea9}). She ran the
+first real-phone sessions and diagnosed why no move was confirmed (BUG-024, Section~\ref{sec:realfail}). For this she
+built the opt-in trace diagnostics and trace report (\texttt{8e80406}) and the tests for the live-debug script
+(\texttt{93363c8}, PR~\#29). Much of this was drafted with the AI assistant, and then applied, tested and checked on a
+real phone by her (Section~\ref{sec:ai-disclosure}). For the report, she produced the design diagrams, the use-case
+tables and the FYP-2 plan (\texttt{4da65b0}, PR~\#29). As the repository owner, she reviewed and merged the team's pull
+requests \#1--\#29.
 
-\paragraph{Huzaifa Mohammed (23I-0608).} Per the proposal he owns computer vision, phone capture and overlay geometry. He
-delivered overlay Stage~1: board geometry in the API (corners in the fixed order [a8, h8, h1, a1] and the side White sits
-on) and the projection of squares to screen pixels, checked against an OpenCV fixture (\texttt{4e6ee16}, 16~Oct;
-\texttt{test\_overlay\_geometry.py}, \texttt{projection.test.ts}, \texttt{Overlay.test.tsx}), and added the frame-quality
-score and occlusion mask (\texttt{vision/frame.py}) in the same commit. [He committed the HTTP API service (sessions,
-analysis, engine service).] In Phase~0 he removed the duplicated tracker status (BUG-001) and updated the real-server
-end-to-end test (\texttt{379e5ef}, \texttt{c041aae}, PR~\#2). He built the calibration assist: automatic board detection,
-tap refinement and plain-language feedback when locking the board fails, with 16 tests and a debug script
+\paragraph{Huzaifa Mohammed (23I-0608).} As set out in the proposal, he owns computer vision, phone capture and
+overlay geometry. He delivered overlay Stage~1, which is the board geometry in the API (corners in the fixed order
+[a8, h8, h1, a1] and the side White sits on) together with the projection of squares to screen pixels, checked
+against an OpenCV fixture (\texttt{4e6ee16}, 16~Oct; \texttt{test\_overlay\_geometry.py}, \texttt{projection.test.ts},
+\texttt{Overlay.test.tsx}), and in the same commit he added the frame-quality score and the occlusion mask
+(\texttt{vision/frame.py}). [He committed the HTTP API service (sessions, analysis, engine service).] In Phase~0 he
+removed the duplicated tracker status (BUG-001) and updated the real-server end-to-end test (\texttt{379e5ef},
+\texttt{c041aae}, PR~\#2). He then built the calibration assist, which covers automatic board detection, tap
+refinement and plain-language feedback whenever locking the board fails, with 16 tests and a debug script
 (\texttt{564fb4d}, PR~\#10). He kept the Stockfish binary and scratch frames out of the repository (\texttt{8ed50e6},
 PR~\#14), removed duplicate files (\texttt{82760b4}, PR~\#15), refreshed \texttt{HANDOFF.md} and the README with run
 instructions for the laptop, a phone tunnel and Android (\texttt{b2a08a8}, \texttt{36d2d05}, PR~\#15), and wrote the
-live-debug trace script used in the real-phone diagnosis (\texttt{abf2014}, PR~\#23). For the report he applied and
-committed the updates to the research, iteration-plan, Iteration~2 and testing chapters and to Appendices A to C
-(Form~10, Form~13, test evidence), plus the frame-rate check script (\texttt{41d9a70}, PR~\#24). The text was drafted with
-the AI assistant (Section~\ref{sec:ai-disclosure}).
+live-debug trace script that was used in the real-phone diagnosis (\texttt{abf2014}, PR~\#23). For the report he
+applied and committed the updates to the research, iteration-plan, Iteration~2 and testing chapters and to
+Appendices A to C (Form~10, Form~13 and the test evidence), along with the frame-rate check script (\texttt{41d9a70},
+PR~\#24). This text was drafted with the AI assistant (Section~\ref{sec:ai-disclosure}).
 
 \section{Repository and Version Control Evidence}
 Branching: \texttt{main} (release-ready) and short-lived \texttt{feature/*}, \texttt{fix/*}, \texttt{docs/*} and
@@ -104,7 +112,7 @@ the full set of screenshots is in Appendix~\ref{app:repo}.
 \section{Milestones and Commit Evidence}
 Each milestone is marked by an annotated Git tag on \texttt{main} (\texttt{git tag -l} in the repository;
 Table~\ref{tab:milestones}).
-\begin{longtable}{p{0.2\textwidth}p{0.1\textwidth}p{0.13\textwidth}p{0.46\textwidth}}
+\begin{longtable}{P{0.2\textwidth}P{0.1\textwidth}P{0.13\textwidth}P{0.46\textwidth}}
 \caption{Release tags and the milestone each one marks.}\label{tab:milestones}\\
 \toprule \textbf{Tag} & \textbf{Commit} & \textbf{Date} & \textbf{Milestone}\\ \midrule
 \endfirsthead
@@ -121,19 +129,19 @@ diagnostics, report (PRs \#14--\#29).\\
 \bottomrule
 \end{longtable}
 \section{Tools and Tool-Assisted Development}\label{sec:ai-disclosure}
-\textbf{Disclosure.} The team used an AI assistant (Claude, by Anthropic, in a chat interface and in coding sessions)
-during this project. It was used to draft code, tests, CI configuration, documentation and report text, and to propose
-patches that a member then applied. The assistant did not collect data, did not run anything on a real board, camera
-or phone, and did not decide scope or design choices for the team. Every AI-drafted change was applied by a member, run
-against the test suite on that member's own machine, and merged through a pull request with passing CI and a
-review by another member. Results quoted in this report come from scripts that members ran and can re-run from the
-repository; they are not taken from the assistant's statements.
+\textbf{Disclosure.} The team used an AI assistant (Claude, by Anthropic, both in a chat interface and in coding
+sessions) during this project. It was used to draft code, tests, CI configuration, documentation and report text, and
+to propose patches that a member then applied --- but it did not collect any data, it did not run anything on a real
+board, camera or phone, and it did not decide scope or design choices for the team. Every AI-drafted change was
+applied by a member, run against the test suite on that member's own machine, and merged through a pull request with
+passing CI and a review by another member. The results quoted in this report actually come from scripts that the
+members ran themselves and can re-run from the repository, rather than from anything the assistant stated.
 
-\textbf{Responsibility.} Each member must be able to explain and modify the modules they own without looking at the
-code, and to show one failure case. Use of the assistant does not reduce that responsibility: a change that its owner
-cannot explain is not accepted.
+\textbf{Responsibility.} Each member has to be able to explain and modify the modules they own without looking at the
+code, and to show one failure case. Using the assistant does not reduce that responsibility at all --- a change that
+its owner cannot explain is simply not accepted.
 
-\begin{longtable}{p{0.14\textwidth}p{0.42\textwidth}p{0.36\textwidth}}
+\begin{longtable}{P{0.14\textwidth}P{0.42\textwidth}P{0.36\textwidth}}
 \toprule Member & What the assistant drafted & What the member did \\ \midrule
 Madiha Shazad &
 First drafts of: the dataset validator (\texttt{dataset.py}) and its tests, the dataset card template, the tutor
@@ -172,11 +180,11 @@ Had every commit hash and pull-request number in his contribution paragraph chec
 commits to it since the mid evaluation).\\
 \bottomrule
 \end{longtable}
-We place our use at Level~2 (AI-assisted development) of the handbook's maturity model; for parts that touch the complex
-computing problem (tracker, candidate scoring, uncertainty policy), the output was checked by unit tests, the simulated
-ablation and the real-board traces before it was relied on.
+We place our use at Level~2 (AI-assisted development) of the handbook's maturity model. The parts that touch the
+complex computing problem (the tracker, candidate scoring and the uncertainty policy) were checked a lot more strictly
+--- by unit tests, the simulated ablation and the real-board traces --- before any of that output was relied on.
 \section{External Components and Dependencies}\label{sec:deps}
-\begin{longtable}{p{0.2\textwidth}p{0.3\textwidth}p{0.3\textwidth}}
+\begin{longtable}{P{0.2\textwidth}P{0.3\textwidth}P{0.3\textwidth}}
 \toprule Component & Role & Licence\\ \midrule
 python-chess & rules, legal moves, UCI & GPL-3.0-or-later (strong copyleft; see note below)\\
 Stockfish & engine (downstream, not a contribution) & GPL-3.0; the licence text and full source must accompany any distributed binary\\
@@ -194,12 +202,13 @@ Wölflein--Arandjelović dataset (chesscog) & candidate data (synthetic renders)
 PyTorch & training (planned) & BSD-3-Clause\\
 \bottomrule
 \end{longtable}
-\paragraph{Licence note.} python-chess and Stockfish are GPL-licensed. Chesstor imports python-chess, so if the project is
-distributed (for example as a release wheel or an app package) it must be released under a GPL-compatible licence, and the
-Stockfish source and licence text must ship with any Stockfish binary. Dataset licences are recorded per dataset and must be
-checked before any data is redistributed or used for training.
+\paragraph{Licence note.} python-chess and Stockfish are both GPL-licensed, and this matters more than it might seem
+--- since Chesstor imports python-chess, the project has to be released under a GPL-compatible licence if it is ever
+distributed (for example as a release wheel or an app package), and the Stockfish source and licence text have to ship
+with any Stockfish binary. Dataset licences work on the same basic idea: they are recorded per dataset, and each one
+has to be checked before any of its data is redistributed or used for training.
 \section{Risks and Mitigation}
-\begin{longtable}{p{0.3\textwidth}p{0.55\textwidth}}
+\begin{longtable}{P{0.3\textwidth}P{0.55\textwidth}}
 \toprule Risk & Mitigation\\ \midrule
 Persistent real errors (glare, similar pieces) & Margin penalty, UNCERTAIN/manual correction, multi-board data\\
 Poor generalisation across boards/materials & Split by board and session; held-out set; augmentation\\
@@ -210,8 +219,9 @@ Schedule (phone build untested) & Run the Android build on a real phone early; r
 \bottomrule
 \end{longtable}
 \section{Security and Privacy Considerations}
-Local processing by default; only FEN/moves may be stored in the cloud and only with sign-in; consent for any
-recorded game; no raw video retained by default; session logs avoid personal data.
+Processing happens locally by default, and the only things that may ever be stored in the cloud are FEN and moves ---
+and even then, only once the player has signed in. Any recorded game needs consent, no raw video is kept by default,
+and the session logs are written to avoid personal data.
 \section{Current Limitations}\label{sec:limits}
 The live interface has been run on one real phone and one board, where no move was confirmed
 (Section~\ref{sec:realfail}, BUG-024); apart from that it has been exercised only with synthetic images and the

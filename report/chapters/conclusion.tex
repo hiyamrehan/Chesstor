@@ -1,10 +1,11 @@
 \chapter{Conclusion}
-Chesstor targets state integrity in physical chess tracking. In FYP-1 the core module was implemented, unit-tested
-and evaluated on simulated streams, where temporal confirmation plus legal-move constraints clearly outperform
-frame-only and single-mechanism baselines; stress tests exposed a weakness to persistent errors that we partly
-mitigated. Iteration 2 connected the core to a phone application with a live overlay, Stockfish analysis and PGN review, and added
-templated tutor feedback, a consent-based local game store, board re-tracking for a hand-held phone and tooling for
-real data. The first real-board runs did not confirm a move: the tracker refused to commit evidence it could not
-explain, as designed, and the causes (phone capture rate and the classical square classifier) are diagnosed.
-FYP-2 starts there, then adds the learned recogniser, automatic board detection, video analysis, history and
+Chesstor focuses on state integrity in physical chess tracking. In FYP-1 the core module was implemented, unit-tested
+and evaluated on simulated streams. On those streams, temporal confirmation combined with legal-move constraints
+clearly outperforms the frame-only and single-mechanism baselines. The stress tests did expose one weakness, which is
+persistent errors, and we partly mitigated it. Iteration 2 connected the core to a phone application with a live
+overlay, Stockfish analysis and PGN review. It also added templated tutor feedback, a consent-based local game store,
+board re-tracking for a hand-held phone, and tooling for real data. The first real-board runs did not confirm a move.
+This is what the design intends: the tracker refused to commit evidence that it could not explain. The causes are
+diagnosed, and there are 2 of them: the phone's capture rate and the classical square classifier. FYP-2 starts by
+fixing these, and then adds the learned recogniser, automatic board detection, video analysis, game history and
 analytics, and evaluation on real boards and phones.

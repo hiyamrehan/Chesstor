@@ -1,22 +1,23 @@
 \chapter{Proposal Feedback and Iteration Plan}
 \section{Proposal Feedback Summary}\label{sec:actions}
-The FYP committee approved the proposal (project F26-064) with minor modifications on 5 October 2026. In summary: all promised
-components must be completed; the database and schema must be clarified; the need for sign-up/login must be explained
-or a guest mode provided; the research gap, planned work and limitations must be stated clearly; external tools and
-all claims must be specified and documented; the system should work across camera angles, lighting, board types and
-piece materials (glass, wooden, plastic); occlusion must be handled using temporal data; and latency must be minimal.
-(The project name in the committee record, ``Mentora'', is a placeholder; the product is Chesstor.)
+The FYP committee approved the proposal (project F26-064) with minor modifications on 5 October 2026. In summary, all
+of the promised components must be completed, the database and schema must be clarified, and the need for
+sign-up/login must either be explained or replaced with a guest mode. The research gap, the planned work and the
+limitations must be stated clearly, and the external tools and all claims must be specified and documented. The
+system should also work across camera angles, lighting, board types and piece materials (glass, wooden, plastic),
+occlusion must be handled using temporal data, and latency must be kept minimal. (The project name in the committee
+record, ``Mentora'', is solely a placeholder; the product is Chesstor.)
 
 At the FYP-1 mid evaluation (feedback e-mailed on 4 November 2026) the supervisor asked for two things. On the
-presentation: \emph{create a proper iteration plan through the end of the semester and follow it on a weekly basis}. On the
-report: \emph{make the list of details navigable and correct the reference formatting}. Both are tracked below and in
-the panel action register (Form~10, Appendix~\ref{app:form10}).
+presentation, we were asked to \emph{create a proper iteration plan through the end of the semester and follow it on a
+weekly basis}, and on the report, to \emph{make the list of details navigable and correct the reference formatting}.
+Both of these are tracked below and in the panel action register (Form~10, Appendix~\ref{app:form10}).
 
 \section{Action Register Summary}
-Table~\ref{tab:actions} summarises every proposal and mid-evaluation action with its status; the full register with evidence
-links is Form~10 in Appendix~\ref{app:form10}. ``Done'' means the evidence exists in the repository or in this report;
-``Partly'' means some of it is still planned for FYP-2.
-\begin{longtable}{p{0.06\textwidth}p{0.52\textwidth}p{0.13\textwidth}p{0.15\textwidth}}
+Table~\ref{tab:actions} summarises every proposal and mid-evaluation action along with its status, and the full
+register with the evidence links is Form~10 in Appendix~\ref{app:form10}. ``Done'' means that the evidence exists in
+the repository or in this report, while ``Partly'' means that some of it is still planned for FYP-2.
+\begin{longtable}{P{0.06\textwidth}P{0.52\textwidth}P{0.13\textwidth}P{0.15\textwidth}}
 \caption{Summary of panel actions (details and evidence: Form~10, Appendix~\ref{app:form10}).}\label{tab:actions}\\
 \toprule
 No. & Action & Status & Owner\\
@@ -41,37 +42,38 @@ No. & Action & Status & Owner\\
 \end{longtable}
 
 \section{Iteration Strategy}
-Development follows a vertical-slice, risk-first strategy: first prove that a physical move can be mapped to a legal
-transition (the highest-risk assumption), then add robust recognition, then temporal reconstruction, then mobile
-deployment, and finally engine analysis and UI polish. Work is integrated through GitHub with feature branches,
-pull-request review, and automated CI (lint, tests, a frozen-seed regression gate); tagged versions are released
-by the CD workflow.
+Development follows a vertical-slice, risk-first strategy. We first prove that a physical move can be mapped to a
+legal transition, since that is the highest-risk assumption, and then we add robust recognition, then temporal
+reconstruction, then mobile deployment, and finally engine analysis and UI polish. All of the work is integrated
+through GitHub using feature branches, pull-request review and automated CI (lint, tests and a frozen-seed regression
+gate), and tagged versions are released by the CD workflow.
 
 \section{Iteration 1 Plan}\label{sec:iter1}
 \textbf{Objective:} the core module with CI/CD. \textbf{Features:} calibration/rectification, per-square observation,
-temporal buffer, legal-transition inference (UC-03 to UC-14), uncertainty and manual correction, Stockfish
-wrapper, evaluation harness. \textbf{Deliverables:} tested package, CI/CD, simulated ablation results.
-\textbf{Status:} done (reported at mid evaluation).
+temporal buffer, legal-transition inference (UC-03 to UC-14), uncertainty and manual correction, the Stockfish
+wrapper, and the evaluation harness. \textbf{Deliverables:} a tested package, CI/CD, and the simulated ablation
+results. \textbf{Status:} done (reported at the mid evaluation).
 
 \section{Iteration 2 Plan}\label{sec:iter2}
-\textbf{Objective:} make the core usable in a live application and find out, as early as possible, what fails on a real
-board. \textbf{Features delivered in this iteration:} live screen and PGN review in a React~+~Capacitor app (guest mode),
-the augmented-reality overlay (geometry, state display, arrows and evaluation chip), calibration assist and
-per-frame board re-tracking, a replay harness for recorded games, a local game store with consent and delete,
-templated tutor feedback, a validator and protocol for real-data recordings, trace diagnostics for live sessions, and the first
-runs on a real phone with a real board. \textbf{Moved to FYP-2 with the supervisor's agreement:} video-file analysis,
-game history and analytics screens, the learned piece recogniser and fully automatic board detection, and
-real-data testing on real boards and phones (Chapter~\ref{ch:fyp2plan}). \textbf{Evidence:} Chapters~\ref{ch:iter2} and~\ref{ch:testing},
-the repository and its CI runs.
+\textbf{Objective:} make the core usable in a live application, and find out as early as possible what fails on a
+real board. \textbf{Features delivered in this iteration:} the live screen and PGN review in a React~+~Capacitor app
+(guest mode), the augmented-reality overlay (geometry, state display, arrows and evaluation chip), the calibration
+assist and per-frame board re-tracking, a replay harness for recorded games, a local game store with consent and
+delete, templated tutor feedback, a validator and protocol for real-data recordings, trace diagnostics for live
+sessions, and the first runs on a real phone with a real board. \textbf{Moved to FYP-2 with the supervisor's
+agreement:} video-file analysis, the game history and analytics screens, the learned piece recogniser and fully
+automatic board detection, and real-data testing on real boards and phones (Chapter~\ref{ch:fyp2plan}).
+\textbf{Evidence:} Chapters~\ref{ch:iter2} and~\ref{ch:testing}, the repository, and its CI runs.
 
 \section{Work Breakdown and Responsibilities}
-As planned in the proposal: Huzaifa --- CV pipeline and board reconstruction; Hiyam --- state tracking and move
-inference; Madiha --- Stockfish and tutoring logic; everyone --- integration, testing and evaluation. Repository folders
-map to these owners (\texttt{vision/}, \texttt{tracker.py}/\texttt{candidates.py}, \texttt{engine.py}). Table~\ref{tab:delivered}
-lists what each member delivered in this iteration, taken from the repository history (pull-request numbers are GitHub
-pull requests; commit titles do not always describe everything a commit contains, so the content is named here).
+The work is divided as planned in the proposal: Huzaifa handles the CV pipeline and board reconstruction, Hiyam
+handles state tracking and move inference, Madiha handles Stockfish and the tutoring logic, and everyone shares
+integration, testing and evaluation. The repository folders map directly to these owners (\texttt{vision/},
+\texttt{tracker.py}/\texttt{candidates.py}, \texttt{engine.py}). Table~\ref{tab:delivered} lists what each member
+delivered in this iteration, taken from the repository history. The pull-request numbers are GitHub pull requests,
+and since commit titles do not always describe everything a commit contains, the content is named here directly.
 Individual contribution statements are in Chapter~\ref{ch:evidence}.
-\begin{longtable}{p{0.13\textwidth}p{0.80\textwidth}}
+\begin{longtable}{P{0.13\textwidth}P{0.80\textwidth}}
 \caption{Delivered in Iteration 2, by member (from the repository history, 16 October -- 3 December 2026).}\label{tab:delivered}\\
 \toprule
 Member & Delivered\\
@@ -98,12 +100,12 @@ data protocol and ERD (PR \#16 -- \#22).\\
 
 \section{Weekly Iteration Plan and Progress}\label{sec:weekly}
 This section answers the mid-evaluation action on the iteration plan (A9). The plan from 11 November is the phase plan
-in \texttt{docs/phases/} (phases 0--9 with gates) and the owner table in \texttt{docs/WORK\_DIVISION.md}; progress is tracked in the
-bug register (\texttt{docs/BUGS.md}), the session log (\texttt{docs/SESSION\_LOG.md}) and the pull requests. The plan was reviewed
-and re-cut on 27 November, when it became clear that real-data collection could not finish inside FYP-1: the remaining
-FYP-1 weeks were then spent on the report, a real-board diagnosis and the items the panel will check. The table below
-states plainly where the plan slipped.
-\begin{longtable}{p{0.12\textwidth}p{0.28\textwidth}p{0.40\textwidth}p{0.10\textwidth}}
+in \texttt{docs/phases/} (phases 0--9 with gates) together with the owner table in \texttt{docs/WORK\_DIVISION.md}, and
+the progress is tracked in the bug register (\texttt{docs/BUGS.md}), the session log (\texttt{docs/SESSION\_LOG.md})
+and the pull requests. The plan was reviewed and re-cut on 27 November, once it became clear that real-data
+collection could not be finished inside FYP-1, and due to this the remaining FYP-1 weeks were spent on the report, a
+real-board diagnosis, and the items that the panel will check. The table below states plainly where the plan slipped.
+\begin{longtable}{P{0.12\textwidth}P{0.28\textwidth}P{0.40\textwidth}P{0.10\textwidth}}
 \caption{Weekly plan versus actual (weeks start on Monday). Evidence is the repository history unless stated.}\label{tab:weekly}\\
 \toprule
 Week & Planned & Actual & Status\\
@@ -124,11 +126,12 @@ After submission & FYP-1 final presentation and live demo (date set by the FYP o
 
 \section{Delays, Deviations and Recovery Plan}
 \textbf{Deviation 1:} the core was implemented and tested in Python on a laptop first, before the phone application,
-to de-risk state reconstruction (as recommended by the implementation specification). \textbf{Deviation 2:} the proof of
-concept shown at the proposal defense was a UI mock-up; it has since been wired to the core (Chapter~\ref{ch:iter2}).
-\textbf{Deviation 3:} real-phone testing slipped by about a week (table above), for two reasons: no repository activity
-between the mid evaluation and 16 November, and an unplanned history clean-up on 22--23 November. \textbf{Deviation 4:} the first
-real-board runs did not confirm moves (Section~\ref{sec:realfail}); the team decided not to patch this before the FYP-1 final and to document it
-as a failure case, because the two causes (phone capture rate and the classical square classifier) need measured fixes that are
-planned for FYP-2. \textbf{Recovery:} FYP-2 starts with the capture-rate fix and change detection against the last confirmed position, then
-real-data collection (Chapter~\ref{ch:fyp2plan}).
+in order to de-risk state reconstruction as the implementation specification recommends. \textbf{Deviation 2:} the
+proof of concept shown at the proposal defense was a UI mock-up, and it has since been wired to the core
+(Chapter~\ref{ch:iter2}). \textbf{Deviation 3:} real-phone testing slipped by about a week (see the table above) for
+two reasons, which were no repository activity between the mid evaluation and 16 November, and an unplanned history
+clean-up on 22--23 November. \textbf{Deviation 4:} the first real-board runs did not confirm any moves
+(Section~\ref{sec:realfail}). The team decided not to patch this before the FYP-1 final and to document it as a
+failure case instead, because the two causes (the phone capture rate and the classical square classifier) need
+measured fixes, which are planned for FYP-2. \textbf{Recovery:} FYP-2 starts with the capture-rate fix and change
+detection against the last confirmed position, followed by real-data collection (Chapter~\ref{ch:fyp2plan}).
