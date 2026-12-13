@@ -11,6 +11,7 @@ import numpy as np
 
 from ..config import TrackerConfig
 from ..observation import ObservationFrame
+from ..piece_names import piece_names
 from ..simulate import SimConfig, SimFrame, simulate_game
 from ..trace import TraceWriter
 from ..tracker import State, Tracker
@@ -33,6 +34,8 @@ STATUS = {
     State.MANUAL_CORRECTION: "Needs your help · restore the board",
     State.ENDED: "Session ended",
 }
+
+ILLEGAL_STATUS = "Illegal move · put the piece back"
 
 DEMO_SAN = "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 O-O Nc3 d6 Bg5 h6 Bh4 g5 Bg3 Nh5"
 
@@ -257,11 +260,14 @@ class LiveSession:
         uncertain = tr.state in (State.UNCERTAIN, State.MANUAL_CORRECTION, State.LOST_BOARD)
         return {
             "id": self.id, "simulated": self.simulated, "color": self.color,
-            "state": tr.state.value, "status": STATUS[tr.state], "uncertain": uncertain,
+            "state": tr.state.value, "uncertain": uncertain,
+            "status": ILLEGAL_STATUS if tr.illegal and tr.state != State.LOST_BOARD else STATUS[tr.state],
+            "illegal_move": tr.illegal,
             "needs_manual": tr.state == State.MANUAL_CORRECTION,
             "calibrated": self.simulated or self.model is not None,
             "board": self.board_info,
             "fen": board.fen(), "turn": "white" if board.turn else "black",
+            "pieces": piece_names(board),     # square -> "White king's knight", from the confirmed moves
             "ply": len(self.san), "moves": list(self.san), "last_move": self.last_move,
             "quality": round(self.last_quality, 3), "visible_fraction": round(self.last_visible, 3),
             "stats": {"frames": s.frames, "dropped": s.dropped, "commits": s.commits,

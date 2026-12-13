@@ -154,3 +154,62 @@ def test_probabilities_validated_shape():
     f = ObservationFrame(0.0, np.full((64, 3), 1 / 3), np.ones(64, bool))
     assert f.probs.shape == (64, 3) and f.visible_fraction == 1.0
     assert label_map(chess.Board()).sum() == 16 * 1 + 16 * 2
+
+
+def _rook_jump() -> chess.Board:
+    wrong = chess.Board()
+    wrong.remove_piece_at(chess.A1)
+    wrong.set_piece_at(chess.A3, chess.Piece(chess.ROOK, chess.WHITE))   # rook jumps over its pawn
+    return wrong
+
+
+def test_uc13_illegal_move_is_flagged_for_the_player():
+    t = Tracker()
+    t.start()
+    for f in static_frames(_rook_jump(), 4):
+        t.update(f)
+    assert t.state == State.UNCERTAIN and t.illegal
+    assert any(e.detail.startswith("illegal move") for e in t.events)
+
+
+def test_uc13_wrong_side_moving_is_flagged_as_illegal():
+    t = Tracker()
+    t.start()
+    t.board.push_san("e4")                     # trusted: black to move ...
+    b = chess.Board()
+    b.push_san("e4")
+    b.remove_piece_at(chess.D2)                # ... but white moves again (d2-d4)
+    b.set_piece_at(chess.D4, chess.Piece(chess.PAWN, chess.WHITE))
+    for f in static_frames(b, 4):
+        t.update(f)
+    assert t.illegal
+
+
+def test_uc13_one_misread_square_is_not_called_illegal():
+    t = Tracker()
+    t.start()
+    noisy = chess.Board()
+    noisy.set_piece_at(chess.E4, chess.Piece(chess.PAWN, chess.BLACK))   # one phantom piece, nothing moved
+    for f in static_frames(noisy, 4):
+        t.update(f)
+    assert not t.illegal
+
+
+def test_uc13_putting_the_piece_back_clears_the_flag():
+    t = Tracker()
+    t.start()
+    for f in static_frames(_rook_jump(), 4):
+        t.update(f)
+    assert t.illegal
+    for f in static_frames(chess.Board(), 2, t0=4.0):
+        t.update(f)
+    assert t.state == State.TRACKING and not t.illegal and t.board.fen() == chess.STARTING_FEN
+
+
+def test_legal_move_never_sets_the_flag():
+    t = Tracker()
+    t.start()
+    b = chess.Board()
+    b.push_san("e4")
+    commits = [t.update(f) for f in static_frames(b, 2)]
+    assert any(commits) and not t.illegal

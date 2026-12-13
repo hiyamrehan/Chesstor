@@ -33,6 +33,8 @@ def test_simulated_session_tracks_whole_demo_game():
     snap = client.post("/api/sessions", json={"color": "white", "simulated": True}).json()
     sid = snap["id"]
     assert snap["state"] == "TRACKING" and snap["ply"] == 0
+    assert snap["illegal_move"] is False
+    assert snap["pieces"]["g1"] == "White king's knight" and len(snap["pieces"]) == 32
     for _ in range(400):
         snap = client.post(f"/api/sessions/{sid}/tick?n=15").json()
         if snap["demo"]["done"]:
@@ -43,6 +45,8 @@ def test_simulated_session_tracks_whole_demo_game():
         b.push_san(s)
     assert snap["fen"].split()[0] == b.board_fen()
     assert snap["last_move"]["san"] == "Nh5"
+    assert snap["pieces"]["h5"] == "Black king's knight"      # g8-f6-h5 keeps its name
+    assert snap["pieces"]["g1"] == "White king" and snap["pieces"]["f1"] == "White king's rook"   # O-O
     out = client.delete(f"/api/sessions/{sid}").json()
     assert "1. e4 e5" in out["pgn"] and out["moves"] == DEMO_SAN.split()
 
@@ -109,7 +113,8 @@ def test_unrecognisable_board_gives_helpful_calibration_error():
                     data={"corners": "[[0.2,0.2],[0.8,0.2],[0.8,0.8],[0.2,0.8]]"})
     # the message now says WHAT is wrong (here: no chessboard pattern inside the taps), not just "failed"
     detail = r.json()["detail"]
-    assert r.status_code == 422 and detail.startswith("Could not lock the board") and "alternating" in detail
+    assert r.status_code == 422 and detail.startswith("Could not lock the board")
+    assert "No board found" in detail
 
 
 def test_occlusion_mask_flags_hand_but_not_pieces_or_wood():
@@ -182,3 +187,21 @@ def test_pgn_endpoint_validation():
     assert client.post("/api/analyze/pgn", data={"text": "   "}).status_code == 422
     assert client.post("/api/analyze/pgn", data={"text": "not a pgn"}).status_code in (422, 503)
     assert client.post("/api/analyze/video").status_code == 501
+
+
+def test_illegal_move_shows_in_status_and_clears_on_correction():
+    from chesstor.api.sessions import ILLEGAL_STATUS, LiveSession
+    from tests.helpers import static_frames
+
+    sess = LiveSession(simulated=False)
+    sess.tracker.start()
+    wrong = chess.Board()
+    wrong.remove_piece_at(chess.A1)
+    wrong.set_piece_at(chess.A3, chess.Piece(chess.ROOK, chess.WHITE))   # rook jumps over its pawn
+    for f in static_frames(wrong, 4):
+        sess._feed(f)
+    snap = sess.snapshot()
+    assert snap["illegal_move"] is True and snap["status"] == ILLEGAL_STATUS
+    assert snap["fen"] == chess.STARTING_FEN                               # trusted state untouched
+    snap = sess.manual(chess.STARTING_FEN)
+    assert snap["illegal_move"] is False and snap["status"] != ILLEGAL_STATUS

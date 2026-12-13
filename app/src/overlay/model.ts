@@ -11,6 +11,7 @@
  *   2. turn === color                  (it is the user's move, so advice is for them)
  *   3. analysis.status === "ready"     (the engine has actually answered)
  *   4. analysis.fen === fen            (and answered for THIS position, not a stale one)
+ *   5. !illegal_move                   (the physical board does not disagree with the trusted one)
  * Arrows are only emitted when the gate is open, and the model fails closed: an unknown state, a malformed
  * move or a missing field never opens the gate and never throws.
  */
@@ -88,8 +89,22 @@ export function suggestionsAllowed(s: Snapshot): boolean {
     s.analysis?.status === "ready" &&
     typeof s.fen === "string" &&
     s.fen.length > 0 &&
-    s.analysis.fen === s.fen
+    s.analysis.fen === s.fen &&
+    !s.illegal_move
   );
+}
+
+/** States in which the confirmed board is shown, so tapping a square may say which piece is on it. */
+const NAMEABLE = new Set(["TRACKING", "TRANSITION", "CONFIRMING", "UNCERTAIN"]);
+
+/**
+ * What the player sees after tapping `square`: the piece's plain-English name from the server's confirmed
+ * board, or "Empty square". null when naming is not available (no names sent, board lost / being repaired,
+ * or not a square). Names describe the CONFIRMED board, which is the only board the app vouches for.
+ */
+export function pieceAt(s: Snapshot | null, square: string | null): { square: string; name: string } | null {
+  if (!s || !square || !isSquareName(square) || !s.pieces || !NAMEABLE.has(s.state)) return null;
+  return { square, name: s.pieces[square] ?? "Empty square" };
 }
 
 function buildHighlights(s: Snapshot, rule: StateRule): Highlight[] {
@@ -154,15 +169,24 @@ export function buildOverlay(snapshot: Snapshot): OverlayModel {
     return { highlights: [], arrows: [], status, banner: null, evalChip: null, suggestionsAllowed: false };
   }
   const allowed = suggestionsAllowed(snapshot);
-  const status: StatusBadge | null = rule.text
-    ? { text: rule.text, tone: rule.tone, confidence: rule.confidence ? readingConfidence(snapshot) : null }
+  // An illegal move overrides the badge and banner while the camera can still see the board.
+  const illegal = !!snapshot.illegal_move && snapshot.state !== "LOST_BOARD" && snapshot.state !== "ENDED";
+  const text = illegal ? "Illegal move" : rule.text;
+  const tone: StatusTone = illegal ? (rule.tone === "error" ? "error" : "warn") : rule.tone;
+  const status: StatusBadge | null = text
+    ? { text, tone, confidence: rule.confidence ? readingConfidence(snapshot) : null }
     : null;
+  let banner: Banner | null = rule.banner ? { ...rule.banner } : null;
+  if (illegal) {
+    // in MANUAL_CORRECTION the confirm button below is still the way out, so keep that action
+    banner = { text: "That move isn't legal", action: snapshot.state === "MANUAL_CORRECTION" ? "restore-board" : "put-back" };
+  }
   return {
     highlights: buildHighlights(snapshot, rule),
     arrows: allowed ? buildArrows(snapshot) : [],
     status,
-    banner: rule.banner ? { ...rule.banner } : null,
-    evalChip: buildEvalChip(snapshot),
+    banner,
+    evalChip: illegal ? null : buildEvalChip(snapshot),
     suggestionsAllowed: allowed,
   };
 }

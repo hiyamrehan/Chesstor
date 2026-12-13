@@ -48,7 +48,7 @@ export interface StatusBadge {
 export interface Banner {
   text: string;
   /** which control the banner offers, if any */
-  action?: "restore-board" | "recalibrate" | null;
+  action?: "restore-board" | "recalibrate" | "put-back" | null;
 }
 
 export interface EvalChip {

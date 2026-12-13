@@ -63,6 +63,18 @@ Implement `buildOverlay(snapshot): OverlayModel` as a **pure function** (no Reac
 | MANUAL_CORRECTION | error | "Restore the board" + action `restore-board` | no |
 | LOST_BOARD | error | "Board lost" + action `recalibrate` | no |
 | CALIBRATING / INITIALIZING / IDLE / ENDED | busy / neutral | none | no |
+| any state except LOST_BOARD / ENDED, with `illegal_move` | "Illegal move" | "That move isn't legal" + `put-back` (`restore-board` in MANUAL_CORRECTION) | no |
+
+**Illegal move (UC-13).** `snapshot.illegal_move` is set by the tracker when a stable change is move-shaped (a piece of
+one colour left a square and that colour appeared on another) but every legal hypothesis still leaves >= 2 squares
+unexplained (`tracker.ILLEGAL_MIN_SQUARES`). The trusted board is never changed by it; it clears when the board
+matches again, after a confirmed move, or after a manual correction. It also closes the suggestion gate.
+
+**Tap a piece.** `snapshot.pieces` maps squares to plain-English names from the confirmed move history
+(`src/chesstor/piece_names.py`: queen's/king's rook, knight, bishop; pawns by file, e.g. "White e-pawn"; promoted
+pieces say what they were; plain names such as "White knight" after a FEN correction, when history is unknown).
+`Overlay.tsx` adds a transparent tap target over the board (only in TRACKING / TRANSITION / CONFIRMING / UNCERTAIN,
+via `pieceAt()` in `model.ts`); `PieceTag.tsx` draws the label for 4 s (`PIECE_TAG_MS`).
 
 Also: highlight `last_move.from`/`to` (kinds `last-from`/`last-to`); `confidence` may be derived from `quality` and
 `visible_fraction`; emit `arrows` from `analysis.lines` (rank = index+1, `tone` from the line, `uci`, `san`, `piece`

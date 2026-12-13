@@ -74,3 +74,10 @@ def test_stockfish_returns_best_move_for_confirmed_state():
     with StockfishAnalyzer(time_limit_ms=200) as sf:
         r = sf.analyse(chess.Board("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"))
     assert r.best_move == "a1a8" and r.mate_in == 1
+
+
+def test_lan_addresses_are_plain_ipv4_without_loopback():
+    """`chesstor serve --host 0.0.0.0` prints these so the player can type one into the phone app."""
+    ips = cli.lan_addresses()
+    assert all(ip.count(".") == 3 and not ip.startswith(("127.", "169.254.")) for ip in ips)
+    assert len(ips) == len(set(ips))

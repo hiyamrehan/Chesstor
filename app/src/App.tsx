@@ -7,6 +7,7 @@ import type { Color } from "./lib";
 import type { Review } from "./api";
 import { backTarget } from "./nav";
 import { AnalysisLoading, AnalysisResult, UploadScreen, type PgnJob } from "./Review";
+import ServerSetting from "./ServerSetting";
 import { AccuracyRing, Glass, Icon, PageHeader, Pressable, PrimaryButton, type IconName, type Screen } from "./ui";
 
 const navItems: { id: Screen; label: string; icon: IconName }[] = [
@@ -216,6 +217,7 @@ function Setup({ navigate, start }: { navigate: (screen: Screen) => void; start:
           <Glass className="check-chip" key={item}><span><Icon name="check" size={13} /></span>{item}</Glass>
         ))}
       </div>
+      <ServerSetting />
       <div className="flow-footer"><PrimaryButton onClick={() => start(false)}>Start Tracking <Icon name="camera" size={18} /></PrimaryButton><Pressable className="text-button" onClick={() => start(true)}>No camera? Try the simulated demo feed</Pressable></div>
     </main>
   );

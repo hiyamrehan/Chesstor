@@ -7,6 +7,24 @@ import json
 from .evaluate import dump, evaluate, to_markdown
 
 
+def lan_addresses() -> list[str]:
+    """This machine's IPv4 addresses on the local network (no packets are sent). Best effort; may be empty."""
+    import socket
+
+    found: list[str] = []
+    try:                                           # the address the OS would route outward from
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))
+            found.append(s.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        found += socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        pass
+    return [ip for ip in dict.fromkeys(found) if not ip.startswith(("127.", "0.", "169.254."))]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="chesstor")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -46,6 +64,12 @@ def main(argv: list[str] | None = None) -> int:
         import uvicorn
 
         from .api.app import create_app
+        if args.host == "0.0.0.0":                 # tell the player what to type into the phone app
+            ips = lan_addresses()
+            print("\nPhone app -> Board setup -> Server -> Change, then enter:")
+            for ip in ips or ["<run ipconfig and use the IPv4 address>"]:
+                print(f"    {ip}:{args.port}")
+            print()
         uvicorn.run(create_app(args.static), host=args.host, port=args.port)
         return 0
     if args.cmd == "replay":

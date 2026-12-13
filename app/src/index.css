@@ -440,12 +440,12 @@ i.best { background:var(--best); } i.good { background:#aaa59d; } i.amber { back
 .lock-outline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .lock-outline polygon { fill: rgba(143,175,138,.08); stroke: var(--best); stroke-width: 2; stroke-dasharray: 6 4; }
 .calib-hint { position: absolute; left: 12px; right: 12px; top: 8px; max-width: 520px; margin: 0 auto; z-index: 4; padding: 11px 12px; border-radius: 16px; display: grid; gap: 4px; background: rgba(20,20,19,.78); }
-.calib-hint strong { color: var(--bronze-light); font-size: 13.5px; } .calib-hint span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.calib-hint strong { color: var(--bronze-light); font-size: 13.5px; } .calib-hint span { color: var(--muted); font-size: 11px; line-height: 1.4; white-space: pre-line; }
 .calib-actions { display: flex; gap: 8px; margin-top: 6px; } .calib-actions .mini-button { flex: 1; }
 .mini-button.confirm { background: var(--bronze); color: var(--bg); border-color: var(--bronze); font-weight: 600; }
 .mini-button:disabled { opacity: .4; }
 .calib-error, .inline-error { color: #e0a19e; font-size: 11.5px; line-height: 1.45; }
-.calib-error { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: calc(var(--sheet-h) + 12px); padding: 8px 10px; border-radius: 12px; background: rgba(60,20,20,.82); }
+.calib-error { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: calc(var(--sheet-h) + 12px); padding: 8px 10px; border-radius: 12px; background: rgba(60,20,20,.82); white-space: pre-line; }
 .inline-error { margin-top: 12px; } .inline-notice { margin-top: 12px; color: var(--amber); font-size: 11.5px; line-height: 1.45; }
 .live-error { position: absolute; z-index: 6; left: 16px; right: 16px; top: var(--top-h); padding: 16px; border-radius: 18px; display: grid; gap: 10px; color: var(--bronze-light); font-size: 12.5px; line-height: 1.5; background: rgba(30,22,22,.92); }
 .feedback-note { padding: 14px; border-radius: 14px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }

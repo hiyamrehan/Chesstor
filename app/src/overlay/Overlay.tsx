@@ -6,12 +6,13 @@
  *   3. rendering the three slots. Highlights/Arrows draw inside the shared <svg>; Status is plain HTML.
  * Slot owners must NOT edit this file: fill your own slot file instead.
  */
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type RefObject } from "react";
 import type { BoardGeometry, Snapshot } from "../api";
 import type { MediaFit } from "../lib";
 import Arrows from "./Arrows";
 import Highlights from "./Highlights";
-import { buildOverlay } from "./model";
+import { buildOverlay, pieceAt } from "./model";
+import PieceTag from "./PieceTag";
 import { ALL_SQUARES, createProjection } from "./projection";
 import Status from "./Status";
 import { EMPTY_OVERLAY_MODEL } from "./types";
@@ -52,6 +53,9 @@ function useBoxSize(ref: RefObject<HTMLElement | null>) {
 
 const pts = (poly: { x: number; y: number }[]) => poly.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
+/** how long a tapped piece's name stays up */
+export const PIECE_TAG_MS = 4000;
+
 export default function Overlay({ snapshot, board, media, debug = false, fit = "contain" }: OverlayProps) {
   const ref = useRef<HTMLDivElement>(null);
   const box = useBoxSize(ref);
@@ -61,13 +65,34 @@ export default function Overlay({ snapshot, board, media, debug = false, fit = "
   );
   const model = useMemo(() => (snapshot ? buildOverlay(snapshot) : EMPTY_OVERLAY_MODEL), [snapshot]);
 
+  // Tap a square to see which piece is on it (names come from the server's confirmed board).
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => {
+    if (!picked) return;
+    const id = window.setTimeout(() => setPicked(null), PIECE_TAG_MS);
+    return () => window.clearTimeout(id);
+  }, [picked]);
+  const canName = pieceAt(snapshot, "a1") !== null;
+  const info = canName ? pieceAt(snapshot, picked) : null;
+  const onBoardTap = (e: MouseEvent<SVGPolygonElement>) => {
+    const el = ref.current;
+    if (!el || !projection) return;
+    const r = el.getBoundingClientRect();
+    const sq = projection.squareAt(e.clientX - r.left, e.clientY - r.top);
+    setPicked((p) => (p === sq ? null : sq));
+  };
+
   return (
     <div ref={ref} className="overlay-root" aria-hidden="true">
       {projection && (
         <>
           <svg className="overlay-svg" width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`}>
             <polygon className="ov-outline" points={pts(projection.boardPolygon())} />
+            {canName && (
+              <polygon className="ov-tap" data-testid="overlay-tap" points={pts(projection.boardPolygon())} onClick={onBoardTap} />
+            )}
             <Highlights model={model} projection={projection} />
+            {info && <polygon className="ov-hl ov-hl-selected" data-testid="piece-selected" points={pts(projection.squarePolygon(info.square))} />}
             <Arrows model={model} projection={projection} />
             {debug && (
               <g className="ov-debug" data-testid="overlay-debug">
@@ -88,6 +113,7 @@ export default function Overlay({ snapshot, board, media, debug = false, fit = "
             )}
           </svg>
           <Status model={model} projection={projection} />
+          <PieceTag info={info} projection={projection} />
         </>
       )}
     </div>

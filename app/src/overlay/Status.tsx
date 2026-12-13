@@ -8,6 +8,7 @@ import type { Banner, SlotProps } from "./types";
 const HINT: Record<NonNullable<Banner["action"]>, string> = {
   "restore-board": "Put the pieces back as they were, then confirm below.",
   recalibrate: "Point the camera at the whole board again.",
+  "put-back": "Put the piece back where it was.",
 };
 
 const level = (c: number) => (c >= 0.8 ? "high" : c >= 0.5 ? "mid" : "low");

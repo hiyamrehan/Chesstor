@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "app", "run", "dev"],
       "port": 8443
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": ".venv/Scripts/chesstor.exe",
+      "runtimeArgs": ["serve", "--port", "8000"],
+      "port": 8000
     }
   ]
 }

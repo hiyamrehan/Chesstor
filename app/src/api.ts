@@ -1,7 +1,8 @@
 import type { Color } from "./lib";
+import { serverBase } from "./server";
 
-// Empty string = same origin (dev proxy / `chesstor serve --static`). Phone builds set VITE_API_URL.
-export const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
+// Empty string = same origin (dev proxy / `chesstor serve --static`). Phone builds set VITE_API_URL as the default;
+// the player can override it in the app (server.ts), so a new laptop IP does not need a rebuild.
 
 export type Tone = "best" | "amber" | "danger";
 
@@ -81,6 +82,10 @@ export interface Snapshot {
   stats: { frames: number; dropped: number; commits: number; uncertain_entries: number; manual_requests: number };
   analysis: Analysis;
   demo: { done: boolean; progress: number; total: number } | null;
+  /** the last unresolved change looked like an illegal move (no legal move explains it) */
+  illegal_move?: boolean;
+  /** square -> plain-English piece name ("White king's knight"), from the confirmed moves */
+  pieces?: Record<string, string>;
 }
 
 export type ReviewTag = "Best" | "Good" | "Mistake" | "Blunder";
@@ -137,10 +142,10 @@ async function parse<T>(res: Response): Promise<T> {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
-    return await parse<T>(await fetch(`${API_BASE}${path}`, init));
+    return await parse<T>(await fetch(`${serverBase()}${path}`, init));
   } catch (e) {
     if (e instanceof ApiError) throw e;
-    throw new ApiError(0, "Cannot reach the Chesstor server. Is it running and is the address correct?");
+    throw new ApiError(0, "Cannot reach the Chesstor server. Is it running? Check the server address on the Board setup screen.");
   }
 }
 

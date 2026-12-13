@@ -285,15 +285,32 @@ def error_breakdown(pred: np.ndarray, expected: np.ndarray) -> dict[str, list[st
     }
 
 
+# One short, plain-language tip per kind of mistake; shown as a bullet point under the headline.
 _CAUSE_TIPS = {
-    "missed": "Most mistakes are pieces I can't see against their squares, which usually means low contrast: "
-              "glare, a screen so bright the picture washes out, or the board too small. Lower the "
-              "brightness, cut reflections, or move closer.",
-    "phantom": "Most mistakes are empty squares that look occupied: reflections, moire from a screen, or "
-               "markings on the squares. Change the angle slightly or reduce glare.",
-    "colour": "Most mistakes are pieces read as the wrong colour: white and black pieces look too alike here "
-              "(uneven light, white balance, or similar piece styles). Even, diffuse light helps.",
+    "missed": "Some pieces are hard to see. Reduce glare or move closer.",
+    "phantom": "Some empty squares look occupied. Reduce glare or change the angle.",
+    "colour": "White and black pieces look alike. Use brighter, even light.",
 }
+_BULLET = "\n• "
+
+
+def _n(k: int, one: str, many: str) -> str:
+    return f"{k} {one if k == 1 else many}"
+
+
+def what_is_wrong(errors: dict[str, int]) -> str:
+    """Counts of each kind of mismatch with the starting position, in plain words (no square names).
+
+    e.g. "2 pieces look missing, 1 empty square looks occupied". Empty string if nothing is wrong.
+    """
+    parts = []
+    if errors.get("missed"):
+        parts.append(_n(errors["missed"], "piece looks missing", "pieces look missing"))
+    if errors.get("phantom"):
+        parts.append(_n(errors["phantom"], "empty square looks occupied", "empty squares look occupied"))
+    if errors.get("colour"):
+        parts.append(_n(errors["colour"], "piece looks the wrong colour", "pieces look the wrong colour"))
+    return ", ".join(parts)
 
 
 def diagnose(img: np.ndarray, corners_norm: list[list[float]], refine: bool = True) -> dict:
@@ -309,20 +326,15 @@ def diagnose(img: np.ndarray, corners_norm: list[list[float]], refine: bool = Tr
         "wrong_squares": [],
     }
     if q.reason == "NOT_CONVEX":
-        hints.append("The four taps don't make a four-sided shape. Tap each outer corner of the board once, "
-                     "going around it.")
+        hints.append("The taps don't form a four-sided shape. Tap each outer corner once.")
         return result
     if q.reason == "TOO_SMALL_AREA":
-        hints.append("The tapped area is tiny. Tap the four outer corners of the board, not points near "
-                     "each other.")
+        hints.append("The taps are too close together. Tap the 4 outer corners of the board.")
         return result
     if q.reason == "TOO_SKEWED":
-        hints.append("The view is very slanted. Raise the camera or aim more from above so the board looks "
-                     "closer to a square.")
+        hints.append("The view is too slanted. Aim the camera more from above.")
     if q.square_px < MIN_SQUARE_PX:
-        hints.append(f"The board is small in the picture (about {q.square_px:.0f}px per square; "
-                     f"{MIN_SQUARE_PX}+ works best). "
-                     "Move the camera closer so the board fills the view.")
+        hints.append("The board looks small. Move the camera closer.")
 
     use = pts
     d, z = checker_stats(img, use)
@@ -337,8 +349,8 @@ def diagnose(img: np.ndarray, corners_norm: list[list[float]], refine: bool = Tr
             result["corners"] = (order_corners(use) / np.array([w, h], np.float32)).round(5).tolist()
     result["looks_like_board"] = bool(d >= MIN_CONTRAST and z >= MIN_Z)
     if not result["looks_like_board"]:
-        hints.append("I can't see alternating light and dark squares inside those corners. Check the taps "
-                     "are on the board's outer corners, and reduce glare or reflections on the board.")
+        hints.append("No board found inside the corners." + _BULLET + "Tap the board's outer corners."
+                     + _BULLET + "Reduce glare on the board.")
 
     result["start_match"] = best if best >= 0 else None
     result["rotation_scores"] = scores
@@ -351,28 +363,26 @@ def diagnose(img: np.ndarray, corners_norm: list[list[float]], refine: bool = Tr
         if best >= PASS_MARK:
             result["ready"] = True
         elif result["looks_like_board"]:
-            parts = [f"{len(eb['missed'])} pieces look empty" if eb["missed"] else "",
-                     f"{len(eb['phantom'])} empty squares look occupied" if eb["phantom"] else "",
-                     f"{len(eb['colour'])} pieces look the wrong colour" if eb["colour"] else ""]
+            # Headline with the count, then the single most likely fix. The full list of wrong squares
+            # stays in result["wrong_squares"] for debugging; it is not shown to the player.
             cause = max(eb, key=lambda k: len(eb[k]))
-            msg = (f"Board found, but only {best}/64 squares match the starting position (need {PASS_MARK}): "
-                   f"{', '.join(p for p in parts if p)}. {_CAUSE_TIPS[cause]} "
-                   "Also check all 32 pieces are on their starting squares.")
-            if wrong:
-                more = "..." if len(wrong) > 10 else "."
-                msg += f" Squares that look wrong: {', '.join(wrong[:10])}{more}"
-            hints.append(msg)
+            hints.append(f"Only {best}/64 squares look right (need {PASS_MARK})."
+                         + _BULLET + what_is_wrong(result["errors"]).capitalize() + "."
+                         + _BULLET + _CAUSE_TIPS[cause])
     elif result["looks_like_board"]:
-        hints.append("Board found, but I couldn't read a starting position from it. Set up all 32 pieces on "
-                     "their starting squares (white nearest you) and check the lighting is even.")
+        hints.append("Board found, but not the starting position."
+                     + _BULLET + "Set up all 32 pieces, white nearest you.")
     if result["ready"] and not hints:
-        hints.append(f"Ready to lock ({best}/64 squares match the starting position).")
+        hints.append(f"Ready to lock ({best}/64 squares look right).")
+        wrong_now = what_is_wrong(result.get("errors", {}))
+        if wrong_now:                      # passes the mark, but the set-up may still be off: say so
+            hints[-1] += _BULLET + wrong_now.capitalize() + ". Check the set-up before you start."
     return result
 
 
 def explain_failure(d: dict) -> str:
-    """One message for CalibrationError: headline + the most useful hints (the hint carries the numbers)."""
-    return " ".join(["Could not lock the board."] + d["hints"][:3])
+    """One short message for CalibrationError: headline + the two most useful hints, one per line."""
+    return "\n".join(["Could not lock the board."] + d["hints"][:2])
 
 
 def detect_report(img: np.ndarray) -> dict:
@@ -381,19 +391,18 @@ def detect_report(img: np.ndarray) -> dict:
     det = detect_board(img)
     if det is None:
         out: dict = {"mode": "detect", "found": False, "hints": [
-            "No board found yet. Fill the camera view with the whole board (all four corners visible), "
-            "look at it from above, and reduce glare."]}
+            "No board found yet." + _BULLET + "Get all 4 corners in view." + _BULLET + "Aim from above and "
+            "reduce glare."]}
         area = _largest_square_area(img)
         if area is not None:                          # at least show the plain square region we can see
             out["corners"] = (area / np.array([w, h], np.float32)).round(5).tolist()
             out["plain_area"] = True
-            out["hints"] = ["I can see a square-ish area, but no chessboard pattern in it (alternating "
-                            "light and dark squares). Is the whole board in view, and is the glare low?"]
+            out["hints"] = ["Something square is in view, but no chessboard pattern." + _BULLET
+                            + "Get the whole board in view." + _BULLET + "Reduce glare."]
         return out
     q = assess_quad(det.corners, img.shape)
     if q.square_px < MIN_SQUARE_PX:
-        hints = [f"The board is small in the picture (about {q.square_px:.0f}px per square; "
-                 f"{MIN_SQUARE_PX}+ works best). Move the camera closer."]
+        hints = ["The board looks small. Move the camera closer."]
     else:
         hints = ["Board found. Tap 'Use detected board', or tap the four corners yourself."]
     return {

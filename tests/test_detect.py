@@ -125,15 +125,21 @@ def test_diagnose_explains_each_failure_in_words():
     # 2. a blank area: nothing chessboard-like
     blank = np.full((960, 1280, 3), 128, np.uint8)
     out = D.diagnose(blank, norm(blank, true))
-    assert not out["looks_like_board"] and "alternating" in " ".join(out["hints"])
+    assert not out["looks_like_board"] and "No board found" in " ".join(out["hints"])
     # 3a. a real board, nearly the starting position (pawns missing): says how many squares match
     near, nt = scene(3, board=chess.Board("rnbqkbnr/pp3ppp/8/8/8/8/PP3PPP/RNBQKBNR w - - 0 1"))
     out = D.diagnose(near, norm(near, nt))
     assert not out["ready"] and out["looks_like_board"] and out["start_match"] < D.PASS_MARK
-    assert "squares match the starting position" in " ".join(out["hints"]) and out["wrong_squares"]
-    # ...and says what KIND of mistake dominates (here: pawns not seen -> low-contrast advice)
-    assert out["errors"]["missed"] > 0 and "look empty" in out["hints"][0] and "contrast" in out["hints"][0]
-    assert D.explain_failure(out).count("match the starting position") == 1      # numbers not repeated
+    assert f"{out['start_match']}/64 squares look right" in out["hints"][0] and out["wrong_squares"]
+    # ...and gives the one tip for the KIND of mistake that dominates (here: pawns not seen -> "hard to see")
+    assert out["errors"]["missed"] > 0 and "hard to see" in out["hints"][0]
+    # ...and says WHAT is wrong in plain counts (not which squares)
+    assert f"{out['errors']['missed']} pieces look missing" in out["hints"][0]
+    # short and layman-readable: bullet points, no list of square names, numbers not repeated
+    msg = D.explain_failure(out)
+    assert msg.count("squares look right") == 1 and "\n• " in msg
+    assert not any(sq in msg for sq in out["wrong_squares"])
+    assert len(msg) < 200
     # 3b. a real board with a different position entirely -> asks for all 32 pieces in their starting squares
     mid, mt = scene(3, board=chess.Board("8/8/8/4k3/8/8/PPPP4/4K3 w - - 0 1"))
     out = D.diagnose(mid, norm(mid, mt))
@@ -193,7 +199,7 @@ def test_calibrate_failure_message_is_actionable_not_generic():
                     data={"corners": json.dumps(corners)})
     assert r.status_code == 422
     msg = r.json()["detail"]
-    assert msg.startswith("Could not lock the board") and "alternating" in msg
+    assert msg.startswith("Could not lock the board") and "No board found" in msg
 
 
 def test_calibrate_succeeds_with_sloppy_taps_and_reports_it():
@@ -206,3 +212,18 @@ def test_calibrate_succeeds_with_sloppy_taps_and_reports_it():
     assert r.status_code == 200
     cal = r.json()["board"]["calibration"]
     assert cal["start_match"] >= D.PASS_MARK
+
+
+def test_what_is_wrong_counts_each_kind_in_plain_words():
+    assert D.what_is_wrong({"missed": 0, "phantom": 0, "colour": 0}) == ""
+    assert D.what_is_wrong({"missed": 1}) == "1 piece looks missing"
+    assert D.what_is_wrong({"missed": 2, "phantom": 1, "colour": 3}) == (
+        "2 pieces look missing, 1 empty square looks occupied, 3 pieces look the wrong colour")
+
+
+def test_ready_board_with_a_missing_piece_still_warns():
+    # one pawn missing still passes the 60/64 mark, but the player is told the set-up looks off
+    img, true = scene(3, board=chess.Board("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPP1/RNBQKBNR w - - 0 1"))
+    out = D.diagnose(img, norm(img, true))
+    assert out["ready"] and out["hints"][0].startswith("Ready to lock")
+    assert "1 piece looks missing" in out["hints"][0] and "Check the set-up" in out["hints"][0]
