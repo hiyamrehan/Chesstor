@@ -72,6 +72,13 @@ Branch `fyp2/bug-024-board-fps-pieces` (3 code commits + this docs commit, deliv
 move generation (`test_change.py` 9 + 1 xfail, `test_pieces.py` 10) pass against a minimal stand-in for `chess`; `capture.ts` type-checks
 (`tsc --strict`, DOM lib) and all changed TS/TSX files parse (esbuild). **Not run:** full `pytest`, `npm run typecheck/test/build`, the session-level
 tests, the crop and training scripts, anything on a phone. **Before merging:** run the full checks (section 2), then the phone check in BUG-024.
+**Measured on Hiyam's laptop (2026-12-21 ~01:35, Windows, Python 3.12.10), first 4 commits:** `ruff check .` all passed;
+`pytest --cov`: 13 failed, 220 passed, 4 skipped, 2 xfailed, coverage 92.52%; `npm test`: 129 passed, 2 skipped (incl. 10
+`capture.test.ts`); `npm run typecheck` and `npm run build` failed on a missing `@capacitor/app` package (in `package.json`,
+not installed locally: run `npm install` in `app/`; not caused by this branch). **Cause of the 13 failures (all "no move
+committed"):** `change.py` capped a changed square at 0.6-0.7, below the tracker's `medium_confidence` 0.70, so the tracker never
+counted a change. **Fixed in commit 5** (`LEAD` = 0.80, side to move and confirmed labels decide the likelier label; new
+regression tests tie `LEAD` to `configs/default.yaml`). Full suite to be re-run after commit 5.
 **Next:** (a) P0-T8 re-run on the phone with a trace (fps, `changed`, commit); (b) record dev games with move times (P1-T3/T4) and cut crops;
 (c) train a first model, measure it per board; (d) BUG-026 (replay capture settings), BUG-025; (e) `LOST_BOARD` trigger (BUG-007) still open.
 

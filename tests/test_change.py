@@ -6,16 +6,20 @@ behind White. At L = 0.7 the classical per-frame classifier already reads empty 
 head of a piece reaches past the middle of the square behind it and change detection flags that square
 too: a known limit, kept as a strict xfail.
 """
+from pathlib import Path
+
 import chess
 import numpy as np
 import pytest
 
+from chesstor.config import TrackerConfig
 from chesstor.observation import BLACK, EMPTY, WHITE, label_map
-from chesstor.vision.change import CHANGE_THR, ChangeDetector, lean_directions, square_weights
+from chesstor.vision.change import CHANGE_THR, LEAD, ChangeDetector, lean_directions, square_weights
 from chesstor.vision.geometry import homography, rectify
 from chesstor.vision.occupancy import OccupancyModel
 from chesstor.vision.synth import random_view, render_board
 
+CFG = TrackerConfig.from_yaml(Path(__file__).resolve().parents[1] / "configs" / "default.yaml")
 E2, E3, E4, E5 = (chess.parse_square(n) for n in ("e2", "e3", "e4", "e5"))
 
 
@@ -46,6 +50,20 @@ def view(board: chess.Board, H: np.ndarray, lean: float, seed: int = 3, noise: i
 def wrong(probs: np.ndarray, board: chess.Board) -> list[str]:
     exp = label_map(board)
     return [chess.square_name(s) for s in range(64) if int(probs[s].argmax()) != int(exp[s])]
+
+
+def confident_changes(probs: np.ndarray, board: chess.Board) -> list[str]:
+    """Squares the tracker counts as changed (same rule as Tracker._changed, all squares visible)."""
+    lab, conf = probs.argmax(axis=1), probs.max(axis=1)
+    exp = label_map(board)
+    return [chess.square_name(s) for s in range(64) if lab[s] != exp[s] and conf[s] >= CFG.medium_confidence]
+
+
+def test_lead_fits_the_tracker_settings():
+    """Regression (first version, 2026-12-21): changed squares capped at 0.6-0.7 never reached the tracker's
+    medium_confidence, so no move was ever seen. The other label must also stay within unexplained_nats."""
+    assert LEAD > CFG.medium_confidence
+    assert np.log(LEAD / (1 - LEAD)) < CFG.unexplained_nats
 
 
 def test_lean_points_away_from_a_camera_behind_white():
@@ -85,6 +103,30 @@ def test_leaning_pieces_fool_the_classical_classifier_but_not_change_detection(s
     assert sorted(np.flatnonzero(r.changed)) == [E2, E4]
     assert probs[E2, EMPTY] > probs[E2, BLACK]           # a square a piece left: "empty" over "captured"
     assert probs[E4, WHITE] > probs[E4, BLACK]           # colour hint from the classical model
+    probs, _ = det.predict(canon, None, lean=lean_directions(H, shape), labels=label_map(start), mover=WHITE)
+    assert confident_changes(probs, start) == ["e2", "e4"]  # what makes the tracker start a transition
+
+
+def test_after_a_commit_the_old_reference_still_agrees_with_the_new_state():
+    """Between the commit and the reference refresh the image differs from the reference at e2/e4: the
+    evidence must follow the confirmed state, not suggest a black move (Black is now to move)."""
+    start, H, shape, model, det = scene(0.5)
+    board = after_e4(start)
+    canon = view(board, H, 0.5)
+    probs, r = det.predict(canon, None, lean=lean_directions(H, shape), labels=label_map(board), mover=BLACK)
+    assert r.changed[E2] and r.changed[E4]
+    assert confident_changes(probs, board) == []
+    assert wrong(probs, board) == []
+
+
+def test_a_capture_square_leans_to_the_mover():
+    start, H, shape, model, det = scene(0.0)
+    det.ref_labels = label_map(start)
+    det.ref_labels[E4] = BLACK                     # pretend a black piece stood on e4 in the reference
+    probs, _ = det.predict(view(after_e4(start), H, 0.0), None, lean=lean_directions(H, shape),
+                           labels=det.ref_labels, mover=WHITE)
+    assert probs[E4].argmax() == WHITE and probs[E4, EMPTY] > 1e-2     # capture likelier, "left" still open
+    assert probs[E2].argmax() == EMPTY
 
 
 def test_global_lighting_change_is_not_a_change():

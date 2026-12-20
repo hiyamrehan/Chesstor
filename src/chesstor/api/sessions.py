@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from ..config import TrackerConfig
-from ..observation import ObservationFrame, label_map
+from ..observation import BLACK, WHITE, ObservationFrame, label_map
 from ..piece_names import piece_names
 from ..simulate import SimConfig, SimFrame, simulate_game
 from ..trace import TraceWriter
@@ -195,7 +195,9 @@ class LiveSession:
                      else self.model.predict(canon))
             cres = None
             if self.change is not None:
-                probs, cres = self.change.predict(canon, probs, vis, lean)
+                mover = WHITE if self.tracker.board.turn == chess.WHITE else BLACK
+                probs, cres = self.change.predict(canon, probs, vis, lean,
+                                                  label_map(self.tracker.board), mover)
             frame = ObservationFrame(t, probs, vis, self.last_quality)
             n_events = len(self.tracker.events)
             commits = self.tracker.stats.commits

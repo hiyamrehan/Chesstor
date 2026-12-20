@@ -43,8 +43,12 @@ CHANGE_SCALE = 3.0         # sigmoid width around CHANGE_THR
 LEAN_SHIFT = 0.12          # weight centre moves this far (in squares) towards the square's far side
 NEAR_CUT = -0.22           # ignore pixels closer to the camera than this (in squares from the centre)
 DRIFT_ALPHA = 0.05         # slow update of unchanged squares (lighting drift) while nothing is pending
-COLOUR_CLIP = (0.3, 0.7)   # a colour hint may tilt, never decide, which colour arrived on an empty square
-VACATED = 0.6              # changed square that held a piece: P(now empty); rest = captured by the other side
+# A changed square reports its likelier new label with LEAD (times p_change), the other one with the rest.
+# Two tracker settings bound it (configs/default.yaml; tests/test_change.py checks both). LEAD must be above
+# medium_confidence (0.70), or the tracker never counts the square as changed and never sees a move (the
+# bug in the first version of this module, 2026-12-21). log(LEAD / (1 - LEAD)) must stay below
+# unexplained_nats (1.5), so a legal hypothesis that picks the other label (capture, en passant) still fits.
+LEAD = 0.80
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
@@ -146,13 +150,18 @@ class ChangeDetector:
 
     # ---------------------------------------------------------------------------------------------- evidence
     def predict(self, canon: np.ndarray, colour_probs: np.ndarray | None = None,
-                visible: np.ndarray | None = None,
-                lean: np.ndarray | None = None) -> tuple[np.ndarray, ChangeResult]:
+                visible: np.ndarray | None = None, lean: np.ndarray | None = None,
+                labels: np.ndarray | None = None,
+                mover: int | None = None) -> tuple[np.ndarray, ChangeResult]:
         """(64, 3) probabilities for the tracker, plus the raw change result.
 
-        Unchanged square -> its reference label. Changed square -> the other two labels: a square that held
-        a piece is "empty" (``VACATED``) or "the other colour" (a capture); a square that was empty gets a
-        colour, tilted (within ``COLOUR_CLIP``) by ``colour_probs`` (classical or piece model, 64x3).
+        Unchanged square -> its reference label. Changed square -> the other two labels, the likelier one
+        with ``LEAD``:
+        * the confirmed label (``labels``), if the tracker already moved on from the reference there;
+        * else, a square that was empty: the side to move (``mover``; pieces only arrive on the mover's
+          turn), or without ``mover`` the colour ``colour_probs`` (classical or piece model, 64x3) prefers;
+        * else, a square of the side to move: empty (the piece left); of the other side: the mover.
+        The legal-move reasoning in the tracker makes the final call.
         """
         r = self.compare(canon, visible, lean)
         out = np.zeros((64, 3))
@@ -160,16 +169,23 @@ class ChangeDetector:
             ref = int(self.ref_labels[sq])
             pc = float(r.p_change[sq])
             out[sq, ref] = 1.0 - pc
-            if ref == EMPTY:
-                pw = 0.5
-                if colour_probs is not None:
-                    cw, cb = float(colour_probs[sq, WHITE]), float(colour_probs[sq, BLACK])
-                    pw = float(np.clip(cw / max(cw + cb, 1e-9), *COLOUR_CLIP))
-                out[sq, WHITE] = pc * pw
-                out[sq, BLACK] = pc * (1 - pw)
+            others = [k for k in (EMPTY, WHITE, BLACK) if k != ref]
+            if labels is not None and int(labels[sq]) != ref:
+                lead = int(labels[sq])
+            elif ref == EMPTY:
+                if mover is not None:
+                    lead = int(mover)
+                elif colour_probs is not None:
+                    lead = WHITE if colour_probs[sq, WHITE] >= colour_probs[sq, BLACK] else BLACK
+                else:
+                    lead = WHITE
+            elif mover is not None and ref != mover:
+                lead = int(mover)
             else:
-                out[sq, EMPTY] = pc * VACATED
-                out[sq, BLACK if ref == WHITE else WHITE] = pc * (1 - VACATED)
+                lead = EMPTY
+            other = others[1] if others[0] == lead else others[0]
+            out[sq, lead] = pc * LEAD
+            out[sq, other] = pc * (1 - LEAD)
         return np.clip(out, 1e-4, 1.0), r
 
     # ---------------------------------------------------------------------------------------------- upkeep
