@@ -1,6 +1,7 @@
 """Live session: glue between camera frames (or a simulated feed), the tracker and the engine."""
 from __future__ import annotations
 
+import os
 import threading
 import time
 import uuid
@@ -10,11 +11,12 @@ import chess.pgn
 import numpy as np
 
 from ..config import TrackerConfig
-from ..observation import ObservationFrame
+from ..observation import ObservationFrame, label_map
 from ..piece_names import piece_names
 from ..simulate import SimConfig, SimFrame, simulate_game
 from ..trace import TraceWriter
 from ..tracker import State, Tracker
+from ..vision.change import ChangeDetector, lean_directions
 from ..vision.detect import PASS_MARK, diagnose, explain_failure, refine_corners
 from ..vision.frame import occlusion_mask, quality_score
 from ..vision.geometry import BOARD_CORNER_ORDER, homography, order_corners, rectify, white_side
@@ -37,7 +39,20 @@ STATUS = {
 
 ILLEGAL_STATUS = "Illegal move · put the piece back"
 
+# "change" (default): squares are read as changed / unchanged against the last confirmed position
+# (vision/change.py, BUG-024). "classical": the per-frame classifier alone, as before 2026-12-21 (A/B runs).
+VISION_ENV = "CHESSTOR_VISION"
+
+
+def vision_mode() -> str:
+    return "classical" if os.environ.get(VISION_ENV, "").strip().lower() == "classical" else "change"
+
+
 DEMO_SAN = "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 O-O Nc3 d6 Bg5 h6 Bh4 g5 Bg3 Nh5"
+
+
+def _changed_names(cres) -> list[str] | None:
+    return None if cres is None else [chess.square_name(q) for q in range(64) if cres.changed[q]]
 
 
 class CalibrationError(ValueError):
@@ -65,6 +80,7 @@ class LiveSession:
         self.model: OccupancyModel | None = None
         self.H: np.ndarray | None = None
         self.retrack: BoardRetracker | None = None     # follows the board while the camera moves (BUG-007)
+        self.change: ChangeDetector | None = None      # square changes vs last confirmed position (BUG-024)
         self.trace: TraceWriter | None = None          # opt-in diagnostics (CHESSTOR_TRACE_DIR), no pixels
         self.san: list[str] = []
         self.last_move: dict | None = None
@@ -132,6 +148,8 @@ class LiveSession:
                 "tracking": {"ok": True, "moving": False, "lost_frames": 0},
             }
             self.retrack = BoardRetracker(img, c)
+            self.change = (ChangeDetector(rectify(img, self.H), label_map(self.tracker.board))
+                           if vision_mode() == "change" else None)
             self.trace = self.trace or TraceWriter.from_env(self.id)
             if self.trace:
                 self.trace.write({"kind": "calibrate", "color": self.color, **self.board_info})
@@ -157,15 +175,29 @@ class LiveSession:
             self.last_quality = raw_q if trusted else 0.0
             vis = occlusion_mask(canon)
             self.last_visible = float(vis.mean())
-            frame = ObservationFrame(t, self.model.predict(canon), vis, self.last_quality)
+            probs = self.model.predict(canon)
+            cres = None
+            if self.change is not None:
+                probs, cres = self.change.predict(canon, probs, vis, lean_directions(self.H, img.shape))
+            frame = ObservationFrame(t, probs, vis, self.last_quality)
             n_events = len(self.tracker.events)
+            commits = self.tracker.stats.commits
             self._feed(frame)
+            upkeep = ""
+            if self.change is not None and cres is not None:
+                if self.tracker.stats.commits != commits:
+                    self.change.mark_state_changed()
+                if trusted:
+                    upkeep = self.change.maintain(canon, cres, label_map(self.tracker.board), vis,
+                                                  self.tracker.state == State.TRACKING)
             if self.trace:
                 ev = [[round(e.t, 3), e.kind, e.detail] for e in self.tracker.events[n_events:]]
                 self.trace.frame(frame, raw_q, {"state": self.tracker.state.value, "events": ev,
                                                 "tracking": (self.board_info or {}).get("tracking"),
                                                 "moves": list(self.san), "wall": round(time.time(), 3),
                                                 "server_ms": round((time.perf_counter() - t_start) * 1000, 1),
+                                                "changed": _changed_names(cres),
+                                                "reference": upkeep,
                                                 **(timing or {})})
             return self.snapshot()
 
@@ -234,6 +266,8 @@ class LiveSession:
             if self.tracker.state in (State.TRACKING, State.UNCERTAIN, State.TRANSITION,
                                       State.MANUAL_CORRECTION):
                 self.tracker.manual_set(board)
+                if self.change is not None:
+                    self.change.mark_state_changed()
             self._request_analysis()
             return self.snapshot()
 
