@@ -8,6 +8,7 @@ import uuid
 
 import chess
 import chess.pgn
+import cv2
 import numpy as np
 
 from ..config import TrackerConfig
@@ -167,7 +168,9 @@ class LiveSession:
             if self.model is None or self.H is None:
                 raise CalibrationError("not calibrated")
             t = (time.monotonic() - self._t0) if t is None else t
-            trusted = self._retrack(img)
+            frame_in = [int(img.shape[1]), int(img.shape[0])]
+            img, same_view = self._to_calibration_size(img)
+            trusted = self._retrack(img) if same_view else False
             canon = rectify(img, self.H)
             # a frame taken while the board could not be located, or while the camera moved fast, is missing
             # evidence (quality 0, so the tracker drops it), never a "change" of the position
@@ -197,9 +200,24 @@ class LiveSession:
                                                 "moves": list(self.san), "wall": round(time.time(), 3),
                                                 "server_ms": round((time.perf_counter() - t_start) * 1000, 1),
                                                 "changed": _changed_names(cres),
-                                                "reference": upkeep,
+                                                "reference": upkeep, "frame_in": frame_in,
                                                 **(timing or {})})
             return self.snapshot()
+
+    def _to_calibration_size(self, img: np.ndarray) -> tuple[np.ndarray, bool]:
+        """Scale a live frame to the calibration frame's size (the phone sends smaller live frames, BUG-024).
+
+        The homography and the re-tracker's keyframe are in calibration pixels, so every frame must be too. A
+        frame with a different aspect ratio (phone rotated after calibration) cannot be mapped: (img, False),
+        and the caller drops it as missing evidence.
+        """
+        cal = (self.board_info or {}).get("frame")
+        h, w = img.shape[:2]
+        if not cal or (h, w) == (cal["height"], cal["width"]):
+            return img, True
+        if abs(w / h - cal["width"] / cal["height"]) > 0.02 * cal["width"] / cal["height"]:
+            return img, False
+        return cv2.resize(img, (cal["width"], cal["height"]), interpolation=cv2.INTER_LINEAR), True
 
     def _retrack(self, img: np.ndarray) -> bool:
         """Move the locked corners with the board (hand-held phone). True if this frame can be trusted."""

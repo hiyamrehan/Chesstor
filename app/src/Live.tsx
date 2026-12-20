@@ -5,6 +5,15 @@ import Overlay from "./overlay/Overlay";
 import { demoCorners } from "./overlay/projection";
 import { contentRect, fmtEval, normalisedToPx, speakSan, tapToNormalised, type Color, type MediaFit } from "./lib";
 import { Back, Icon, Pressable, Glass } from "./ui";
+import {
+  AdaptiveSize,
+  CALIB_LONG_SIDE,
+  CALIB_QUALITY,
+  FrameGrabber,
+  LIVE_QUALITY,
+  MIN_FRAME_INTERVAL_MS,
+  type Captured,
+} from "./capture";
 
 type Phase = "starting" | "calibrate" | "running" | "error";
 
@@ -14,15 +23,16 @@ type Phase = "starting" | "calibrate" | "running" | "error";
 // mapping (taps, the detected-board outline, the overlay projection) must use this same fit.
 const VIDEO_FIT: MediaFit = "contain";
 
-function grabFrame(video: HTMLVideoElement, maxW = 960): Promise<Blob> {
-  const scale = Math.min(1, maxW / video.videoWidth);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(video.videoWidth * scale);
-  canvas.height = Math.round(video.videoHeight * scale);
-  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("frame capture failed"))), "image/jpeg", 0.85),
-  );
+// One reused canvas for every capture (capture.ts, BUG-024). Calibration and the detect assist keep full-size frames;
+// the live loop sends smaller frames, sized from the measured capture time.
+let grabber: FrameGrabber | null = null;
+function frameGrabber(): FrameGrabber {
+  grabber ??= new FrameGrabber();
+  return grabber;
+}
+
+async function grabFrame(video: HTMLVideoElement): Promise<Blob> {
+  return (await frameGrabber().grab(video, CALIB_LONG_SIDE, CALIB_QUALITY)).blob;
 }
 
 // The calibration-check grid (64 dots) is a developer/QA tool: always available in dev builds, in production
@@ -146,6 +156,9 @@ export default function LiveSession({
     let stop = false;
     (async () => {
       let failures = 0;
+      const sizer = new AdaptiveSize();
+      // the next frame is grabbed and encoded while the current one is uploading (capture and network overlap)
+      let next: Promise<Captured> | null = null;
       while (!stop && aliveRef.current) {
         const t0 = performance.now();
         try {
@@ -159,15 +172,18 @@ export default function LiveSession({
               await sleep(100);
               continue;
             }
-            const tc = performance.now();
-            const blob = await grabFrame(v);
-            s = await api.frame(sid, blob, tc / 1000, performance.now() - tc);
-            await sleep(Math.max(0, 140 - (performance.now() - t0)));
+            const cap = await (next ?? frameGrabber().grab(v, sizer.current(), LIVE_QUALITY));
+            sizer.report(cap.ms);
+            next = frameGrabber().grab(v, sizer.current(), LIVE_QUALITY);
+            next.catch(() => undefined); // a failed early grab is retried on the next turn
+            s = await api.frame(sid, cap.blob, cap.t / 1000, cap.ms);
+            await sleep(Math.max(0, MIN_FRAME_INTERVAL_MS - (performance.now() - t0)));
           }
           failures = 0;
           if (!stop) setSnap(s);
           if (simulated && s.demo?.done) break;
         } catch (e) {
+          next = null;
           failures += 1;
           if (failures >= 5) {
             setError(e instanceof ApiError ? e.message : "Lost connection to the Chesstor server.");
