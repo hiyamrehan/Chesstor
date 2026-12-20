@@ -71,7 +71,8 @@ React, Vite, Tailwind CSS & web app & MIT\\
 Capacitor & Android packaging & MIT\\URL: \texttt{https://public.roboflow.com/object-detection/chess-full}
 Roboflow Chess Pieces dataset & candidate training data (292 images, 2894 labels) & Public Domain, as shown in the licence field of the Roboflow Universe pages for this dataset (checked 30 November 2026)\\
 Wölflein--Arandjelović dataset (chesscog) & candidate data (synthetic renders) & Paper: CC BY 4.0. Code repository: MIT. The dataset's own licence was not stated on the pages checked (30 November 2026), so it is treated as \emph{unconfirmed} and is not used or redistributed until confirmed\todo{read the licence on the dataset download page and record it here}\\
-PyTorch & training (planned) & BSD-3-Clause\\
+PyTorch & training the piece model (optional extra \texttt{[train]}, not needed at run time) & BSD-3-Clause\\
+torchvision & optional MobileNetV3 backbone for the piece model (\texttt{[train]}) & BSD-3-Clause\todo{verify on the torchvision repository}\\
 \bottomrule
 \end{longtable}
 \paragraph{Licence note.} python-chess and Stockfish are GPL-licensed. Chesstor imports python-chess, so if the project is

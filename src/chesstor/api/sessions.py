@@ -17,6 +17,7 @@ from ..piece_names import piece_names
 from ..simulate import SimConfig, SimFrame, simulate_game
 from ..trace import TraceWriter
 from ..tracker import State, Tracker
+from ..vision import pieces as piece_model
 from ..vision.change import ChangeDetector, lean_directions
 from ..vision.detect import PASS_MARK, diagnose, explain_failure, refine_corners
 from ..vision.frame import occlusion_mask, quality_score
@@ -82,6 +83,7 @@ class LiveSession:
         self.H: np.ndarray | None = None
         self.retrack: BoardRetracker | None = None     # follows the board while the camera moves (BUG-007)
         self.change: ChangeDetector | None = None      # square changes vs last confirmed position (BUG-024)
+        self.pieces: piece_model.PieceClassifier | None = None   # 13-class model (CHESSTOR_PIECE_MODEL)
         self.trace: TraceWriter | None = None          # opt-in diagnostics (CHESSTOR_TRACE_DIR), no pixels
         self.san: list[str] = []
         self.last_move: dict | None = None
@@ -135,7 +137,12 @@ class LiveSession:
                 best, refined = alt, True
         if best is None or best[0] < PASS_MARK:
             raise CalibrationError(explain_failure(diagnose(img, corners_norm)))
+        try:
+            pieces = piece_model.from_env()
+        except (OSError, ValueError, cv2.error) as e:
+            raise CalibrationError(f"piece model ({piece_model.MODEL_ENV}) could not be loaded: {e}") from e
         with self.lock:
+            self.pieces = pieces
             score, self.H, self.model, k, c = best
             # `c` is the winning rotation of the tapped corners, in canonical order a8, h8, h1, a1
             # (pixel -> normalised again so the app can project squares onto its own video element).
@@ -146,8 +153,13 @@ class LiveSession:
                 "orientation": {"rotation": int(k), "white_side": white_side(norm)},
                 "frame": {"width": int(w), "height": int(h)},
                 "calibration": {"start_match": int(score), "refined": refined},
+                "pieces": None,
                 "tracking": {"ok": True, "moving": False, "lost_frames": 0},
             }
+            if self.pieces is not None:                # informational: can see a king/queen swap (not a gate)
+                p13 = self.pieces.predict(rectify(img, self.H), lean_directions(self.H, img.shape))
+                check = piece_model.start_position_check(p13)
+                self.board_info["pieces"] = {"model": self.pieces.name, **check}
             self.retrack = BoardRetracker(img, c)
             self.change = (ChangeDetector(rectify(img, self.H), label_map(self.tracker.board))
                            if vision_mode() == "change" else None)
@@ -178,10 +190,12 @@ class LiveSession:
             self.last_quality = raw_q if trusted else 0.0
             vis = occlusion_mask(canon)
             self.last_visible = float(vis.mean())
-            probs = self.model.predict(canon)
+            lean = lean_directions(self.H, img.shape)
+            probs = (piece_model.to_observation(self.pieces.predict(canon, lean)) if self.pieces is not None
+                     else self.model.predict(canon))
             cres = None
             if self.change is not None:
-                probs, cres = self.change.predict(canon, probs, vis, lean_directions(self.H, img.shape))
+                probs, cres = self.change.predict(canon, probs, vis, lean)
             frame = ObservationFrame(t, probs, vis, self.last_quality)
             n_events = len(self.tracker.events)
             commits = self.tracker.stats.commits

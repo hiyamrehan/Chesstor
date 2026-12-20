@@ -36,3 +36,6 @@ CHANGES_FOR_CLAUDE.txt
 traces/
 live_trace*.csv
 live_trace*.csv
+
+# trained piece models (scripts/train_piece_classifier.py); large and data-derived, never committed
+models/
