@@ -55,6 +55,15 @@ Two independent causes:
    projects; not a novelty claim.
 3. Longer term: the learned recogniser (Phase 3), which was always the plan for real boards.
 
+## Fixes implemented 2026-12-21 (awaiting a phone re-run)
+- Fix 1 (capture): live frames capped by the **long** side (the old cap was on width only, so 720x1280 portrait frames were sent full
+  size), adaptive 800..480 px from the measured `capture_ms`, JPEG 0.7, one reused canvas, next frame encoded during the upload
+  (`app/src/capture.ts`). The server scales frames back to the calibration size. Expected but **unmeasured**: >= 5 fps.
+- Fix 2 (square reading): change detection against the last confirmed position (`vision/change.py`), with weights that ignore the near
+  band of each square where the piece in front leans in. Synthetic check: with pieces leaning 0.7 square the classical classifier misreads
+  empty rank-3 squares (as on the real board); change detection reads every square right. Not checked on the real board.
+- Re-run: same setup and move; compare `CHESSTOR_VISION=change` (default) with `CHESSTOR_VISION=classical`.
+
 ## Reproduce
 ```powershell
 $env:CHESSTOR_TRACE_DIR="traces"; chesstor serve --host 0.0.0.0 --port 8000

@@ -33,13 +33,16 @@ minor; S4 idea/tech debt.
 | BUG-015 | S1 | RISK | OPEN | 2 | Huzaifa | Classical classifier untrained; behaviour on real boards (glass, similar colours, glare) unknown |
 | BUG-016 | S2 | RISK | OPEN | 2 | Huzaifa | Occlusion mask untested on real hands/sleeves; tall pieces may overhang neighbours and be flagged |
 | BUG-017 | S3 | LIMIT | OPEN | 5 | shared | Phone browsers need HTTPS for the camera; only the Capacitor app is expected to work |
-| BUG-018 | S3 | DOC | OPEN | 0 | all | Report claims/todos: 32 `\todo{}` markers counted on 2026-11-21 (34 and 37 quoted elsewhere) |
+| BUG-018 | S3 | DOC | OPEN | 0 | all | Report claims/todos: 32 `\todo{}` markers counted on 2026-11-21 (34 and 37 quoted elsewhere); +1 on 2026-12-21 (torchvision licence row, ch. 9) |
 | BUG-019 | S2 | LIMIT | OPEN | 6 | Madiha | Video analysis returns 501; Analytics/Profile show sample data; no accounts/DB |
 | BUG-020 | S3 | LIMIT | OPEN | 4 | Hiyam | Assumes standard start position and white at the bottom of the rectified board; no mid-game join |
 | BUG-021 | S3 | BUG | OPEN | 0 | Huzaifa (test) / Hiyam (found) | e2e fails with "Cannot reach the Chesstor server" when a local `app/.env` sets `VITE_API_URL`; CI is unaffected |
 | BUG-022 | S2 | BUG | FIXED (awaiting verification) | 0 | Hiyam | Full-screen camera (`object-fit: cover`) cropped the frame; on a real phone calibration got much harder and the coaching sheet covered the arrows. Reverted to `contain` the same day |
 | BUG-023 | S3 | RISK | OPEN | 0 | Hiyam | Responsive layout + safe-area insets (`viewport-fit=cover`, `env(safe-area-inset-*)`) checked only in desktop headless Chrome at phone sizes; not on a real phone or the Capacitor WebView |
-| BUG-024 | S1 | BUG | OPEN (diagnosed; fix deferred to FYP-2, DECISIONS #21) | 0 | Hiyam (fps), Huzaifa (classifier) | Real board + Android app (same Wi-Fi): moves never lock in ("move detected" -> paused -> restore board). Two causes, 3 traces: (1) **0.7-0.9 fps**: the phone's `grabFrame` takes ~1.2 s per 720x1280 frame (server ~40 ms, network ~150 ms), so 8 stable frames never fit in the 6 s transition timeout; (2) **empty squares read as pieces** (h6, e3 ... at 0.8-0.9 confidence from the first frame, also when filmed from above), which alone trigger "move detected" and keep 'no move' vs a real move within margin even at a simulated 7 fps. Details and proposed fixes: `docs/P0-T8_findings.md` |
+| BUG-024 | S1 | BUG | FIXED (awaiting verification, synthetic only) | 0 | Hiyam (fps), Huzaifa (classifier) | Real board + Android app: moves never locked in (0.7-0.9 fps; empty squares read as pieces). **2026-12-21:** (1) live frames sized by long side (800..480 px, adaptive), reused canvas, capture overlapped with upload (`app/src/capture.ts`); (2) change detection vs the last confirmed position (`vision/change.py`, default; `CHESSTOR_VISION=classical` for A/B). Needs a real-phone re-run of P0-T8 (fps >= 5? e.g. d2-d3 commits?). Details: `docs/P0-T8_findings.md` |
+| BUG-025 | S2 | LIMIT | OPEN | 4 | Huzaifa | Change detection flags the square **behind** a moved piece when the piece leans >= 0.8 square in the picture (tall pieces, low camera): synthetic `lean=0.9` gives e2-e4 -> e2, e3, e4, e5 changed. Strict xfail `test_very_tall_lean_does_not_flag_the_square_behind`. Mitigation: higher camera angle; the piece model (P3) |
+| BUG-026 | S3 | PROC | OPEN | 2 | Hiyam | `ReplaySettings` (replay.py) still mimics the old capture (960 px **width**, JPEG 0.85); live frames are now 800..480 px on the **long** side at 0.7. Replays of real recordings should match what the phone sends |
+| BUG-027 | S3 | RISK | OPEN | 3 | Huzaifa | Piece model pipeline (`vision/pieces.py`, crop + training scripts) never run with a trained model: no real crops, PyTorch training and the `cv2.dnn` ONNX load are untested here |
 
 ## Details (first entries; extend as bugs are worked)
 
@@ -111,6 +114,20 @@ minor; S4 idea/tech debt.
   `--top-h` / `--sheet-h`), so the whole frame and all arrows are visible. Corner dots are redrawn from the normalised tap through the current
   rect, so they stay put if the box resizes. New landscape layout: sheet and calibration card in a right-hand column.
 - **Not done:** a "fit / fill" toggle. **Verify:** real phone, both orientations: corner taps on the board corners, Grid dots on square centres.
+
+### BUG-024 Moves never lock in on a real board (fix 2026-12-21, awaiting verification)
+- **Fix (branch `fyp2/bug-024-board-fps-pieces`):** capture: `app/src/capture.ts` + `Live.tsx` loop; server scales live frames back to the
+  calibration size (`sessions._to_calibration_size`). Square reading: `vision/change.py` (DECISIONS #22, #23).
+- **Regression tests:** `tests/test_change.py` (synthetic overhang `lean=0.7`: classical misreads rank 3, change detection does not; session
+  commits e4), `tests/test_frame_size.py`, `app/src/capture.test.ts`.
+- **Verify on the phone:** `CHESSTOR_TRACE_DIR=traces`, same board and move (d2-d3), then `scripts/trace_report.py`: fps >= 5, `capture_ms`,
+  `frame_in`, `changed` should list only d2 and d3 around the move, and the move should commit. Then repeat with `CHESSTOR_VISION=classical` (A/B).
+
+### BUG-025 Square behind a tall leaning piece is flagged as changed
+- **What:** a piece whose head reaches past the middle of the square behind it (lean >= 0.8 square in the rectified board) changes that
+  square too when it moves; the tracker then sees four changed squares for one move and may go UNCERTAIN.
+- **Seen:** synthetic only (`render_board(lean=0.9)`); the real lean depends on piece height and camera angle (unmeasured).
+- **Ideas:** treat "the square behind a changed square" as weak evidence; the piece model's taller patches (P3).
 
 ## Template (copy below the register)
 ```

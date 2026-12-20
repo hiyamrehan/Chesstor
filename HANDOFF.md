@@ -60,6 +60,21 @@ the report). **Decision (DECISIONS #21): not fixed before FYP-1**; demo the simu
 (`src/chesstor/trace.py`, derived data only) + `scripts/trace_report.py`; the app now sends `capture_ms`. **FYP-2 start:** faster capture, then
 change detection against the last confirmed position (Huzaifa), then re-run P0-T8.
 
+### 1d. FYP-2 start, 2026-12-21 (Hiyam + assistant): BUG-024 fixes + piece model module, **synthetic only, not run on a phone**
+Branch `fyp2/bug-024-board-fps-pieces` (3 code commits + this docs commit, delivered as `git am` patches):
+1. **Square reading** (`vision/change.py`, DECISIONS #22): change detection vs the last confirmed position, on by default
+   (`CHESSTOR_VISION=classical` = old path). Synthetic overhang test: classical misreads rank 3, change detection reads it right. Limit: BUG-025.
+2. **Capture speed** (`app/src/capture.ts`, `Live.tsx`, `sessions._to_calibration_size`, DECISIONS #23): adaptive 800..480 px long side,
+   reused canvas, capture overlapped with upload; target >= 5 fps is **unmeasured**.
+3. **Piece model** (`vision/pieces.py`, `scripts/make_piece_crops.py`, `scripts/train_piece_classifier.py`, DECISIONS #24): 13 classes via
+   ONNX + OpenCV DNN, opt-in `CHESSTOR_PIECE_MODEL`. **No model exists yet**: it needs dev recordings with move times (Phase 1, D1/D3).
+**Checks in the assistant's sandbox** (no python-chess/FastAPI/npm packages there): `ruff check .` pass; the vision tests that do not need
+move generation (`test_change.py` 9 + 1 xfail, `test_pieces.py` 10) pass against a minimal stand-in for `chess`; `capture.ts` type-checks
+(`tsc --strict`, DOM lib) and all changed TS/TSX files parse (esbuild). **Not run:** full `pytest`, `npm run typecheck/test/build`, the session-level
+tests, the crop and training scripts, anything on a phone. **Before merging:** run the full checks (section 2), then the phone check in BUG-024.
+**Next:** (a) P0-T8 re-run on the phone with a trace (fps, `changed`, commit); (b) record dev games with move times (P1-T3/T4) and cut crops;
+(c) train a first model, measure it per board; (d) BUG-026 (replay capture settings), BUG-025; (e) `LOST_BOARD` trigger (BUG-007) still open.
+
 ## 2. Measurements
 ### 2a. Measured 2026-11-29 on `main` 53870a6 (sandbox: Linux, Python 3.12.3, Node 22.23.5, **Stockfish NOT installed**)
 - `ruff check .`: all checks passed.
@@ -186,3 +201,4 @@ and modify their modules in the defence. Frozen shared files (`Live.tsx`, `api.t
 | 2026-12-08 | Hiyam + assistant | calibration messages (`vision/detect.py`) shortened to a headline + 1-2 bullet points, no list of wrong squares; `white-space: pre-line` on `.calib-hint span` and `.calib-error` (frozen `index.css`, one property, asked for by the owner) |
 | 2026-12-09 | Hiyam + assistant | server address set in the app (Board setup -> Server -> Change, saved in localStorage; `app/src/server.ts`, `ServerSetting.tsx`), so a new laptop IP needs no rebuild; `chesstor serve --host 0.0.0.0` prints the LAN address(es) to type. Frozen `api.ts`/`App.tsx` touched (fetch base + one component), asked for by the owner |
 | 2026-12-13 | Hiyam + assistant | branch `feature/start-check-illegal-move-piece-names`: (1) calibration says what is wrong in counts ("2 pieces look missing"), also when the board passes 60/64 but is not exact (`detect.what_is_wrong`); (2) illegal-move flag in the tracker (`Tracker.illegal`, move-shaped change no legal move explains) shown as "Illegal move · put the piece back" (snapshot `illegal_move`, overlay banner, gate closed); decisions unchanged; (3) tap a square to see the piece's name (`piece_names.py`, snapshot `pieces`, `overlay/PieceTag.tsx`). King/queen swap at the start is NOT detectable without piece-type recognition (FYP-2 learned recogniser). Frozen `sessions.py`/`api.ts` touched at the owner's request, and Huzaifa's `Overlay.tsx` (tap target only). Simulated only; not tried on a real board or phone |
+| 2026-12-21 | Hiyam + assistant | section 1d: BUG-024 fixes (change detection, faster capture) and the piece-model module; synthetic only, full checks not run by the assistant |

@@ -33,6 +33,10 @@ cd app && cp .env.example .env && npm install    # first time only (Windows: cop
 npm run dev                                      # terminal 2: UI on http://localhost:8443 (proxies /api -> :8000)
 ```
 
+Server switches (environment variables): `CHESSTOR_VISION=classical` reads squares frame by frame as before 2026-12-21 (default `change`:
+changes against the last confirmed position, BUG-024); `CHESSTOR_PIECE_MODEL=models/pieces.onnx` uses a trained piece model
+(`scripts/train_piece_classifier.py`; none ships with the repo); `CHESSTOR_TRACE_DIR=traces` writes a derived-data trace per session.
+
 `localhost` counts as a secure context, so the laptop camera works over plain http. The simulated demo feed needs no camera.
 
 ### B. Phone browser (camera works only over HTTPS): one tunnel
