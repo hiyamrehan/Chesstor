@@ -78,7 +78,11 @@ tests, the crop and training scripts, anything on a phone. **Before merging:** r
 not installed locally: run `npm install` in `app/`; not caused by this branch). **Cause of the 13 failures (all "no move
 committed"):** `change.py` capped a changed square at 0.6-0.7, below the tracker's `medium_confidence` 0.70, so the tracker never
 counted a change. **Fixed in commit 5** (`LEAD` = 0.80, side to move and confirmed labels decide the likelier label; new
-regression tests tie `LEAD` to `configs/default.yaml`). Full suite to be re-run after commit 5.
+regression tests tie `LEAD` to `configs/default.yaml`).
+**Measured after commit 5 (Hiyam's laptop, 2026-12-21 ~02:00):** `ruff check .` all passed; `pytest --cov`: 236 passed, 4 skipped,
+2 xfailed, coverage 93.08%; after `npm install`: `npm run typecheck` clean, `npm test` 129 passed / 2 skipped, `npm run build` ok.
+Warnings only: Node v24.14.0 is below what jsdom 30 asks for (^24.15.0); `npm audit` reports 10 advisories (not triaged; do not run
+`npm audit fix --force` blindly). **Still synthetic only:** nothing on this branch has been run on a phone or a real board.
 **Next:** (a) P0-T8 re-run on the phone with a trace (fps, `changed`, commit); (b) record dev games with move times (P1-T3/T4) and cut crops;
 (c) train a first model, measure it per board; (d) BUG-026 (replay capture settings), BUG-025; (e) `LOST_BOARD` trigger (BUG-007) still open.
 
